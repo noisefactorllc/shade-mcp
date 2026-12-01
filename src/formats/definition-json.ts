@@ -12,7 +12,8 @@ export const PORTABLE_VERSION = 2
 const PACKAGE_FIELDS = [
   'feature', 'hidden', 'deprecatedBy', 'openCategories',
   'textures', 'textures3d', 'uniformLayout', 'uniformLayouts', 'defaultProgram',
-  'externalTexture', 'externalMesh', 'builtinMeshes', 'outputTex3d', 'outputGeo',
+  'externalTexture', 'externalMesh', 'builtinMeshes',
+  'outputTex', 'outputTex3d', 'outputGeo', 'outputXyz', 'outputVel', 'outputRgba',
 ] as const
 
 export function parseDefinitionJson(json: Record<string, unknown>, effectDir: string): EffectDefinition {

@@ -76,8 +76,8 @@ describe('reading a version 2 definition.json', () => {
     expect(Object.keys(raw).sort()).toEqual([
       'builtinMeshes', 'defaultProgram', 'deprecatedBy', 'description', 'externalMesh', 'externalTexture',
       'feature', 'format', 'func', 'globals', 'hidden', 'name', 'namespace', 'openCategories', 'outputGeo',
-      'outputTex3d', 'passes', 'starter', 'tags', 'textures', 'textures3d', 'uniformLayout', 'uniformLayouts',
-      'version',
+      'outputRgba', 'outputTex', 'outputTex3d', 'outputVel', 'outputXyz', 'passes', 'starter', 'tags',
+      'textures', 'textures3d', 'uniformLayout', 'uniformLayouts', 'version',
     ])
     // The list has no storageBuffers, which the engine refuses in a version 2 package.
     expect(fieldsOf(Object.values(raw.passes))).toEqual([
@@ -106,7 +106,7 @@ describe('reading a version 2 definition.json', () => {
     const raw = portableV2()
     const def = loadEffectDefinition(PORTABLE_V2_DIR) as unknown as Record<string, unknown>
     // Some of the fields that the 1.x projection drops, named so that the fixture keeps them.
-    for (const field of ['textures', 'outputTex3d', 'outputGeo', 'uniformLayout', 'uniformLayouts', 'defaultProgram']) {
+    for (const field of ['textures', 'outputTex', 'outputTex3d', 'outputGeo', 'outputXyz', 'outputVel', 'outputRgba', 'uniformLayout', 'uniformLayouts', 'defaultProgram']) {
       expect(raw, field).toHaveProperty([field])
       expect(def[field], field).toEqual(raw[field])
     }
@@ -188,6 +188,45 @@ describe('reading a version 2 definition.json', () => {
     const raw = portableV2()
     parseDefinitionJson(raw, '/test')
     expect(raw).toStrictEqual(portableV2())
+  })
+
+  it('keeps outputTex, outputXyz, outputVel and outputRgba under EffectDefinition for a version 2 package and omits them in the 1.x projection', () => {
+    const v2 = {
+      format: 'noisemaker-portable-effect',
+      version: 2,
+      name: 'Points Emit',
+      namespace: 'render',
+      func: 'pointsEmit',
+      globals: {},
+      passes: { emit: { program: 'emit', inputs: {}, outputs: {} } },
+      outputTex: 'global_tex',
+      outputXyz: 'global_xyz',
+      outputVel: 'global_vel',
+      outputRgba: 'global_rgba',
+    }
+    const def: EffectDefinition = parseDefinitionJson(v2, '/test/pointsEmit')
+    const outputs: Record<'outputTex' | 'outputXyz' | 'outputVel' | 'outputRgba', string | undefined> = {
+      outputTex: def.outputTex,
+      outputXyz: def.outputXyz,
+      outputVel: def.outputVel,
+      outputRgba: def.outputRgba,
+    }
+    expect(outputs).toStrictEqual({
+      outputTex: 'global_tex',
+      outputXyz: 'global_xyz',
+      outputVel: 'global_vel',
+      outputRgba: 'global_rgba',
+    })
+
+    const { format: _format, version: _version, passes: _passes, ...legacyBase } = v2
+    const legacy = parseDefinitionJson({
+      ...legacyBase,
+      passes: [{ name: 'emit', program: 'emit', inputs: {}, outputs: {} }],
+    }, '/test/pointsEmit')
+    expect(legacy).not.toHaveProperty('outputTex')
+    expect(legacy).not.toHaveProperty('outputXyz')
+    expect(legacy).not.toHaveProperty('outputVel')
+    expect(legacy).not.toHaveProperty('outputRgba')
   })
 
   it('throws for another format, for version 3, for a missing version and for passes given as an array', () => {

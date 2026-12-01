@@ -200,7 +200,11 @@
       "outputs": { "fragColor": "blurred" }
     }
   },
+  "outputTex": "global_tex",
   "outputTex3d": "volume",
   "outputGeo": "geometry",
+  "outputXyz": "global_xyz",
+  "outputVel": "global_vel",
+  "outputRgba": "global_rgba",
   "defaultProgram": "search user, render\nvolumeTrails().render3d().write(o0)\nrender(o0)"
 }

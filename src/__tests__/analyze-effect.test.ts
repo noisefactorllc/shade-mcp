@@ -39,7 +39,7 @@ describe('analyzeEffect', () => {
     vi.stubEnv('SHADE_EFFECTS_DIR', PORTABLE_V2_DIR)
     const pkg = JSON.parse(readFileSync(join(PORTABLE_V2_DIR, 'definition.json'), 'utf-8'))
     const output = await analyzeEffect('portable-v2')
-    for (const key of ['uniformLayout', 'uniformLayouts', 'textures', 'textures3d', 'defaultProgram', 'outputTex3d', 'outputGeo']) {
+    for (const key of ['uniformLayout', 'uniformLayouts', 'textures', 'textures3d', 'defaultProgram', 'outputTex', 'outputTex3d', 'outputGeo', 'outputXyz', 'outputVel', 'outputRgba']) {
       expect(output[key], key).toEqual(pkg[key])
     }
   })
