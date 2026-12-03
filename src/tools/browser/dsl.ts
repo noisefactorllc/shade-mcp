@@ -207,10 +207,16 @@ export async function runDslProgram(
                   ? Uint8Array.from(raw.data, (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 255))
                   : raw.data
                 if (!(readback instanceof Uint8Array)) throw new Error(`Unsupported pixel type for surface ${surface}`)
-                // The WebGL2 backend reader already returns rows top-down.
-                // WebGPU readback is bottom-up; flip the rows to top-down.
+                // backend.readbackOrder declares the row order readPixels
+                // returns: 'top-down' (row 0 is the image top) or
+                // 'bottom-up'. With no recognized declaration, the 1.x rule
+                // holds: the WebGL2 reader returns rows top-down, and the
+                // WebGPU reader returns them bottom-up. Bottom-up rows are
+                // flipped to top-down.
+                const order = pipeline.backend?.readbackOrder
+                const flip = order === 'top-down' ? false : order === 'bottom-up' ? true : !pipeline.backend?.gl
                 let pixels = readback
-                if (!pipeline.backend?.gl) {
+                if (flip) {
                   pixels = new Uint8Array(readback.length)
                   const rowBytes = raw.width * 4
                   for (let y = 0; y < raw.height; y++) {

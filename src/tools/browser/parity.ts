@@ -128,8 +128,14 @@ async function captureSurface(
     if (!px) return null
 
     let data: Uint8Array = px.data
-    if (!b.gl) {
-      // WebGPU readback is bottom-up; flip to top-down to match WebGL2.
+    // b.readbackOrder declares the row order readPixels returns: 'top-down'
+    // (row 0 is the image top) or 'bottom-up'. With no recognized declaration,
+    // the 1.x rule holds: the WebGL2 reader returns rows top-down, and the
+    // WebGPU reader returns them bottom-up.
+    const order = b.readbackOrder
+    const flip = order === 'top-down' ? false : order === 'bottom-up' ? true : !b.gl
+    if (flip) {
+      // Flip the bottom-up rows to top-down.
       const flipped = new Uint8Array(px.width * px.height * 4)
       const rowBytes = px.width * 4
       for (let y = 0; y < px.height; y++) {

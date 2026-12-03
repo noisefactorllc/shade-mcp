@@ -224,11 +224,17 @@ export async function renderEffectFrame(
                   const raw = px.data instanceof Float32Array
                     ? Uint8Array.from(px.data, (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255))
                     : new Uint8Array(px.data)
-                  if (gl) {
-                    // The WebGL2 backend reader already returns rows top-down.
+                  // backend.readbackOrder declares the row order readPixels
+                  // returns: 'top-down' (row 0 is the image top) or
+                  // 'bottom-up'. With no recognized declaration, the 1.x rule
+                  // holds: the WebGL2 reader returns rows top-down, and the
+                  // WebGPU reader returns them bottom-up.
+                  const order = backend.readbackOrder
+                  const flip = order === 'top-down' ? false : order === 'bottom-up' ? true : !gl
+                  if (!flip) {
                     pixels = raw
                   } else {
-                    // WebGPU readback is bottom-up; flip the rows to top-down.
+                    // Flip the bottom-up rows to top-down.
                     pixels = new Uint8Array(width * height * 4)
                     const rowBytes = width * 4
                     for (let y = 0; y < height; y++) {
