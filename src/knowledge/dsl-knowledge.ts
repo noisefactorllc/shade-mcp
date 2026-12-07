@@ -87,7 +87,7 @@ yourCustomEffect (whatever name you gave it)
 | Error Code | Meaning | Fix |
 |------------|---------|-----|
 | **S001** | Unknown effect | Check that create_effect succeeded first. Check the exact name. Check for "search user". |
-| **S005** | Illegal chain | A generator is in the middle of a chain. Generators must be first. |
+| **S005** | Illegal chain | In 1.x (or under \`shaders 1\`), a starter cannot appear in the middle of a chain and must be first. In 2.x, starters are allowed inline after another step. |
 | **S006** | Missing write() | Add \`.write(o0)\` at end of chain |
 
 ### PARAMETER NAMES - USE analyze_effect TO DISCOVER
@@ -117,7 +117,7 @@ The DSL program structure depends on the effect type.
 
 ### Effect Type Detection
 
-1. **STARTER (synth/*):** The effect needs no input.
+1. **STARTER (synth/*):** The effect needs no input at the start of a chain. In 2.x, a starter may also appear inline after another step (filling its first unset matching input, or replacing the chain's image when none is unset).
 2. **Has a tex: parameter:** The effect is a mixer and needs two inputs.
 3. **3D effect:** The chain needs render3d() at the end.
 4. **POINTS effect:** You MUST wrap the effect with pointsEmit/pointsRender.

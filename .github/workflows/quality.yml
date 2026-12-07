@@ -86,12 +86,12 @@ jobs:
           ref: cb22a05eff9afed99fcf22a482b944c26f43e814
           path: noisemaker
 
-      # The seed tools need a Noisemaker 2 engine, which has the seed API:
-      # v2.0.0-pre.6.
+      # The seed and inline-starter tools need a Noisemaker 2 engine with the
+      # seed API and inline starters.
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           repository: noisefactorllc/noisemaker
-          ref: a2afaaf217e01045452f0c8aadb802a0aa165ae8
+          ref: 5687a7b8fae1aeb0ba3410ddf4c9ab603d5f7df2
           path: noisemaker-2
 
       # The authored composition fixture and codec are shared with Portable.
@@ -134,6 +134,13 @@ jobs:
           NOISEMAKER_2X: ${{ github.workspace }}/noisemaker-2
           SHADE_SWIFTSHADER: '1'
         run: node scripts/seed-smoke.mjs
+
+      - name: Inline starter smoke test
+        env:
+          NOISEMAKER: ${{ github.workspace }}/noisemaker
+          NOISEMAKER_2X: ${{ github.workspace }}/noisemaker-2
+          SHADE_SWIFTSHADER: '1'
+        run: node scripts/inline-starter-smoke.mjs
 
       - name: Shader-craft arithmetic semantics
         env:

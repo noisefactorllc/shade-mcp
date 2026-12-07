@@ -133,4 +133,30 @@ export class CanvasRenderer {
     for (const seed of seeds) expect(Number.isInteger(seed) && seed >= 0 && seed <= 4294967295).toBe(true)
     expect(new Set(seeds).size).toBeGreaterThan(60)
   })
+
+  it('preserves an inline starter with _id: when setting seed on 2.x, and reports S005 if rejected', async () => {
+    const inlineDsl = 'search synth\nseed 42\nnoise(scaleX: rand(1, 100)).cellularAutomata(_id: "ca").write(o0)\nrender(o0)'
+    const ok = await runSeedOperation(sessionWith(RENDERER_2X), inlineDsl, 7)
+    expect(ok).toEqual({
+      status: 'ok',
+      seed: 7,
+      dsl: 'search synth\nseed 7\nnoise(scaleX: rand(1, 100)).cellularAutomata(_id: "ca").write(o0)\nrender(o0)',
+    })
+
+    const rejectingS005 = moduleUrl(`
+export class CanvasRenderer {
+  async loadManifest() { return {} }
+  async loadEffects() {}
+  async compile() {
+    throw { code: 'ERR_COMPILATION_FAILED', diagnostics: [{ code: 'S005', severity: 'error', message: "Illegal chain structure: 'cellularAutomata'", location: { line: 3, column: 28 } }] }
+  }
+  getSeed() { return null }
+  async setSeed() {}
+  async dispose() {}
+}`)
+    expect(await runSeedOperation(sessionWith(rejectingS005), inlineDsl, 7)).toEqual({
+      status: 'error',
+      error: "S005: Illegal chain structure: 'cellularAutomata' (line 3, col 28)",
+    })
+  })
 })
