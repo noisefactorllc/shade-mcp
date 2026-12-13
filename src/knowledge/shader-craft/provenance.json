@@ -1,6 +1,6 @@
 {
   "name": "shader-craft",
-  "description": "Shader-craft knowledge for Noisemaker effects, adapted from the shader-art-coding skill. Compare each file blob with a newer upstream commit to find what changed, then bring the change into the adapted copy by hand.",
+  "description": "The base revision identifies the paired shader library, examples and original references. Guidance lists the additional sources used to update the authoring workflows and references. Compare file blobs within each repository before adapting a newer revision.",
   "upstream": {
     "repository": "gokayfem/shader-skills",
     "host": "github.com",
@@ -9,6 +9,24 @@
     "license": "MIT",
     "copyright": "Copyright (c) 2026 gokayfem"
   },
+  "guidance": {
+    "skills": {
+      "repository": "gokayfem/shader-skills",
+      "host": "github.com",
+      "commit": "c6b9cbd0deab5a3ccc1bdc62285e6c07d9669e60",
+      "date": "2026-12-13T17:18:48Z",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 gokayfem"
+    },
+    "studies": {
+      "repository": "gokayfem/glsl-studies",
+      "host": "github.com",
+      "commit": "1dd7db63d48a661fd8d94471dfb5574ec6803c52",
+      "date": "2026-12-13T17:18:50Z",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Gökay Aydoğan"
+    }
+  },
   "adaptation": {
     "target": "Noisemaker effects (definition plus GLSL and WGSL programs)",
     "adapted": "2026-10-20"
@@ -16,7 +34,8 @@
   "files": [
     {
       "path": "skills/shader-art-coding/SKILL.md",
-      "blob": "24914feb912c99350e78c9814756a2f52cd2a0b3",
+      "revision": "skills",
+      "blob": "63295e8f846d519d00c2ba40e1623d89aa8375ce",
       "adaptedAs": [
         "shader-craft-workflow",
         "SHADER_CRAFT_WORKFLOW"
@@ -100,7 +119,8 @@
     },
     {
       "path": "skills/shader-art-coding/references/rendering-pipeline.md",
-      "blob": "7e2a07631553417e4088c383a00e8463a66fdf66",
+      "revision": "skills",
+      "blob": "15b82ad36908501dfd6fd3920bb3c2de11397acd",
       "adaptedAs": [
         "shader-craft-rendering-pipeline"
       ]
@@ -114,14 +134,16 @@
     },
     {
       "path": "skills/shader-art-coding/references/shader-workflow.md",
-      "blob": "ce048c5778a5b908fe13df197f0a7cda8020bb18",
+      "revision": "skills",
+      "blob": "d22b221543cc6f14b505f0e4ed699cae7bc5b83b",
       "adaptedAs": [
         "shader-craft-shader-workflow"
       ]
     },
     {
       "path": "skills/shader-art-coding/references/subject-routing.md",
-      "blob": "de0aefcbd7d0ad0efd8fb2f91bbe02b596544911",
+      "revision": "skills",
+      "blob": "7f814e7ee458ef3219c859f9b6b7317e96f0f7c7",
       "adaptedAs": [
         "shader-craft-subject-routing"
       ]
@@ -302,7 +324,8 @@
     },
     {
       "path": "prompts/video-to-shader-prompt.md",
-      "blob": "3ce101fddc9aa4c8f00453cd1f98026ceee44dc5",
+      "revision": "skills",
+      "blob": "8c3f9d76b9dbee6f9d16a09581c0a5061b1ec1c4",
       "adaptedAs": [
         "shader-craft-video-to-effect",
         "SHADER_CRAFT_VIDEO_TO_EFFECT"
@@ -419,6 +442,271 @@
         "shader-craft-example-volumetric-clouds",
         "SHADER_CRAFT_EXAMPLES",
         "getShaderCraftExample"
+      ]
+    },
+    {
+      "path": "prompts/shader-task.md",
+      "revision": "skills",
+      "blob": "9a601d7f04010aa8f8cdac49feeb46950204dc45",
+      "adaptedAs": [
+        "shader-craft-workflow"
+      ]
+    },
+    {
+      "path": "prompts/visual-review.md",
+      "revision": "skills",
+      "blob": "3c70c6f727d5a9063b1bbff02cc76dfc2d3d0a75",
+      "adaptedAs": [
+        "shader-craft-shader-workflow"
+      ]
+    },
+    {
+      "path": "prompts/optimize-shader.md",
+      "revision": "skills",
+      "blob": "20a37872426ef6331ecb6f8a7f94315b022a0cba",
+      "adaptedAs": [
+        "shader-craft-frame-budgets"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/references/example-selection.md",
+      "revision": "skills",
+      "blob": "e2b146481cbac9a033b6c6fb3d8b697b0b14c801",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/references/research-studies.md",
+      "revision": "skills",
+      "blob": "1c5509d07cfd3516a512f8de0d83cd61eaad8303",
+      "adaptedAs": [
+        "shader-craft-research-studies"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/references/world-rendering.md",
+      "revision": "skills",
+      "blob": "0f7a5eb56abf553694e2eb229a192227a663f65f",
+      "adaptedAs": [
+        "shader-craft-world-rendering"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/references/vegetation-habitats.md",
+      "revision": "skills",
+      "blob": "8fd4573574e8e6f4ead8d1ccf4cc55e3f990e539",
+      "adaptedAs": [
+        "shader-craft-vegetation-habitats"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/references/forest-lod-temporal.md",
+      "revision": "skills",
+      "blob": "ecdde3471d1dc2e7474f8571746b3122dd7d96a6",
+      "adaptedAs": [
+        "shader-craft-forest-lod-temporal"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/references/material-sampling.md",
+      "revision": "skills",
+      "blob": "14136e4d06545e91aeb81c64db481d3767891170",
+      "adaptedAs": [
+        "shader-craft-material-sampling"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/references/frame-budgets.md",
+      "revision": "skills",
+      "blob": "1c7a23021f79c1c621ff17f88b719c9881ba97f0",
+      "adaptedAs": [
+        "shader-craft-frame-budgets"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/camera.glsl",
+      "revision": "skills",
+      "blob": "c15b61fd4666ac3f330ac790c048afdfcd81a07f",
+      "adaptedAs": [
+        "shader-craft-forest-lod-temporal"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/foliage.glsl",
+      "revision": "skills",
+      "blob": "efa4c6aefefee00bd81cd1f143b77924357d619d",
+      "adaptedAs": [
+        "shader-craft-vegetation-habitats"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/intersect.glsl",
+      "revision": "skills",
+      "blob": "ff3d877217cc20f09ea5db595104aba5363e5fcc",
+      "adaptedAs": [
+        "shader-craft-rendering-pipeline"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/noise.glsl",
+      "revision": "skills",
+      "blob": "7f7e87094910afd7dd0cddde3c736fb046b8f951",
+      "adaptedAs": [
+        "shader-craft-rendering-pipeline"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/relativity.glsl",
+      "revision": "skills",
+      "blob": "e63b4c6c2e1dd5f67bee1847caf05f1e10b2783c",
+      "adaptedAs": [
+        "shader-craft-research-studies"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/splat.glsl",
+      "revision": "skills",
+      "blob": "88d438f80071d51e6810c0951ea54ba2cd6e8aa1",
+      "adaptedAs": [
+        "shader-craft-research-studies"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/temporal.glsl",
+      "revision": "skills",
+      "blob": "1c17cd206dfbc1fab4768a9570d33d9c2ec9d0fd",
+      "adaptedAs": [
+        "shader-craft-forest-lod-temporal"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/transfer.glsl",
+      "revision": "skills",
+      "blob": "f1d53ee932ce554a41f9fd618878ee5451216c7d",
+      "adaptedAs": [
+        "shader-craft-world-rendering"
+      ]
+    },
+    {
+      "path": "skills/shader-art-coding/glsl/volume.glsl",
+      "revision": "skills",
+      "blob": "437974601d33f20b623a7e021e72221dab5551e6",
+      "adaptedAs": [
+        "shader-craft-rendering-pipeline"
+      ]
+    },
+    {
+      "path": "CREDITS.md",
+      "revision": "skills",
+      "blob": "3cda33f61509099ca7220ac64d2679cd6ce7d997",
+      "adaptedAs": [
+        "shader-craft-example-selection",
+        "shader-craft-research-studies",
+        "shader-craft-world-rendering",
+        "shader-craft-material-sampling",
+        "shader-craft-vegetation-habitats",
+        "shader-craft-forest-lod-temporal",
+        "shader-craft-frame-budgets"
+      ]
+    },
+    {
+      "path": "README.md",
+      "revision": "studies",
+      "blob": "5c51038655583386cf1332ed236ac8d97b949f09",
+      "adaptedAs": [
+        "shader-craft-workflow",
+        "shader-craft-example-selection",
+        "shader-craft-video-to-effect"
+      ]
+    },
+    {
+      "path": "tools/studies.py",
+      "revision": "studies",
+      "blob": "643ee1e221ac520a80b6d80d38c82ef0c67822f2",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "coupled/lib/11_a_pond_after_rain.glsl",
+      "revision": "studies",
+      "blob": "3e4e1207e0a3f42b8114bdd790237c83f12c157c",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "common/wind.glsl",
+      "revision": "studies",
+      "blob": "f60e7444ffd3a4d961904c2b9bc2bdf80bf5dd89",
+      "adaptedAs": [
+        "shader-craft-vegetation-habitats"
+      ]
+    },
+    {
+      "path": "terrain/lib/63_ria_drowned_valleys.glsl",
+      "revision": "studies",
+      "blob": "278d25c1c17ecce8abf4a5c1e48726bec1fb4f40",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "terrain/lib/67_desert_pavement_wadi.glsl",
+      "revision": "studies",
+      "blob": "05357abf22f1ce0041580c053eb7faa6a583432c",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "volumes/animated/23_range_gated_fog.glsl",
+      "revision": "studies",
+      "blob": "5a2f0177a03163fa230024f5b6ae5bfe95d0a625",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "showcases/sdf2d/fn-121-jfaStep2D-buffer-a.glsl",
+      "revision": "studies",
+      "blob": "bf2d4f7c3ae98927e608cad40bf5f6d70e68f038",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "showcases/sdf2d/fn-121-jfaStep2D.glsl",
+      "revision": "studies",
+      "blob": "9a430e5b8074a7743f8371e6ca3897c58034de02",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "credit.md",
+      "revision": "studies",
+      "blob": "a7c8b1f42998104835bacc8f682f8a4d148811b5",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "revision": "studies",
+      "blob": "b86568af686887e4f5205fc120f8ffb486edc85a",
+      "adaptedAs": [
+        "shader-craft-example-selection"
+      ]
+    },
+    {
+      "path": "LICENSE",
+      "revision": "studies",
+      "blob": "89916c719ec72950431815826e03649c6a2b0ffe",
+      "adaptedAs": [
+        "SHADER_CRAFT_LICENSE",
+        "shader-craft-example-selection"
       ]
     }
   ]

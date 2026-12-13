@@ -1,5 +1,5 @@
 // Adapted for Noisemaker effects from gokayfem/shader-skills prompts/video-to-shader-prompt.md
-// at e09bc993bf04201f26c03c87c89210e9b472f526 (MIT, Copyright (c) 2026 gokayfem).
+// at c6b9cbd0deab5a3ccc1bdc62285e6c07d9669e60 (MIT, Copyright (c) 2026 gokayfem).
 // The licence text is in ./license.ts; the upstream record is ./provenance.json.
 
 export const SHADER_CRAFT_VIDEO_TO_EFFECT = `# Recreate a reference video as a Noisemaker effect
@@ -32,68 +32,41 @@ Fill these in before starting (leave a line blank to let the agent measure it fr
 - **Effect name:** \`<func name>\` (the effect's DSL function name; the effect is \`user.<func>\`)
 - **Must keep:** \`<the beats or objects you care about most, or blank>\`
 - **Allowed to skip:** \`<anything you already know you do not want, or blank>\`
-- **Target machine for fps:** \`<e.g. Apple M1, 1280×720>\`
+- **Playback target.** Device, drawing buffer size, budget, required sync points and loop length.
 
 The video is the spec. Nothing in this document describes its content; you derive all of it from the frames
 (section 1) and get the breakdown approved before building.
 
 ## 0. Quality bar (read first; overrides anything below that conflicts)
 
-This is a showcase piece. **Visual and motion quality outrank performance.** Report fps, but do not trade detail or
-smoothness for speed without asking. Nothing is simplified without approval (section 9).
+Preserve the requested look and action within the specified budget. If the faithful version exceeds it, measure
+the shortfall and describe the visible tradeoff before changing the brief. Apply the checks that match the shot.
 
-**Done means every check below passes.** A check that fails is listed as failing. It is never "good enough".
-
-- **Motion**
-  - Pose, speed and camera never jump at a transition. Prove it with 10-frame strips at 1/60 s spacing around each
-    one: every change of gait or state (walk, run, stop, hop takeoff and landing, fall, turn), every camera move,
-    and the loop seam. A frame at second s of the clip is \`renderAt({ time: s / L })\`.
-  - Planted feet (or any contact: wheels, paws, hands) never slide. Prove it with a close-up strip of one full gait
-    cycle per gait.
-  - Gait phase is integrated (phase = ∫ speed / stride dt, computed analytically), so changing speed never jumps the
-    phase.
-  - Every state blends into the next: walk, run, stand and jump are weights eased over time, never 0/1 switches.
-  - Secondary motion (hair, ears, cloth, tails, antennae, foliage) is spring-damped: it lags, overshoots and settles.
-    Compute it analytically (damped responses to the body's acceleration events), so a fresh frame at any time
-    shows it correctly. A state texture can integrate it instead, but its output then depends on the frames rendered
-    before it, not on time alone, so a single \`renderAt\` frame cannot be trusted to show it; prove it on rendered
-    sequences.
-  - Jumps and thrown objects are ballistic under one gravity consistent with the scene's scale: anticipation squash,
-    stretch on the rise, squash on contact, a settle afterwards. Bouncing objects lose height (restitution below 1),
-    and their spin matches the distance they roll.
-  - The camera follows with critical damping, computed analytically. Never stepped, never averaged samples, no
-    jitter.
-- **Detail**
-  - At 1280×720, anything covering more than 10 % of the frame shows three levels: silhouette, secondary forms
-    (folds, seams, ledges, lobes, clumps), and surface detail.
-  - Close-ups at 4× zoom of every hero object: characters at 8 gait phases plus mid-action, and props, terrain and
-    vegetation at near and mid distance.
-- **Reference**
-  - Every object is localized: list its visible parts (a flower has a head, stem and leaves; a tree has roots, trunk,
-    limbs and a crown) and build each part. An object reduced to its most obvious part fails.
-  - Colors are measured, not guessed: crop the same region in the reference and the render and compare mean RGB and
-    spread (section 3). Report the numbers.
-  - Every timeline row (section 1) has a side-by-side at the same time, with the remaining differences written down.
-- **Backends**
-  - The GLSL and WGSL programs render the same image: compare side-by-sides from both backends (\`setBackend\`) at the
-    timeline rows.
-
-**Process.** Work in milestones (section 7). After each milestone, critique your own renders against the reference,
-fix the 5 biggest differences and re-render, at least 3 passes. Show the strips, close-ups and side-by-sides before
-moving on. Judge motion as frame sequences; stills hide motion bugs. Do not stop or summarize while a check fails,
-and do not invent content the video does not show.
-
----
+- **Timing.** Use presentation timestamps relative to the start of the clip, especially for variable frame
+  rates. Compare adjacent frames at contact, reversal, occlusion and changes in speed. Preserve intentional
+  cuts, holds, skids and fixed cameras. Track a stationary landmark to separate camera drift from object motion.
+- **Contact.** Track planted anchors relative to their supporting surface. Integrate cadence over time when
+  speed changes. Fit airborne motion to takeoff, apex and landing. Check rolling travel against spin. Match
+  secondary movement to observed lag and settling. Use analytic responses when arbitrary seeks must work.
+- **Detail.** Inspect the silhouette, secondary forms and surface detail at delivery size. Measure positions,
+  proportions and colors on the original pixels. Enlarge crops for inspection only. Distinguish visible
+  structure from inferred geometry. Avoid adding detail that covers a defining shape or movement.
+- **Comparison.** Render the same presentation times on WebGL2 and WebGPU with \`setBackend\`. Match exposure,
+  seed, aspect and quality. Use a full frame, an aligned crop and a short synchronized sequence. Fix the most
+  visible error, then test a nearby time withheld from tuning. Record the timestamp of the worst remaining error.
+  For retained state replay equal steps from reset. \`renderAt\` pauses and samples a phase with zero elapsed
+  simulation time. It neither resets nor reconstructs history.
 
 ## 1. Reference breakdown (do this first, then stop for approval)
 
-Extract frames before writing any shader code. Draw the video into a canvas at exact times; upscaling first helps
-inspection. Then write the breakdown in the conversation with the items below and get the person's approval there.
-It is not a file in any repository.
+Inspect the clip before writing shaders. If the source is unreadable, identify the missing material. Keep the
+breakdown in the conversation and obtain approval as required by the app's authoring contract. For each visible
+effect use \`shader-craft-example-selection\` to find a close GLSL Studies source or paired local example. Identify
+what transfers, its license, the proposed representation and the shot that will test it.
 
-1. **Clip facts:** duration L, resolution and aspect, cuts or one continuous shot, whether it loops.
-2. **Shot timeline.** Sample every 0.5 s (finer around fast action). For each row: time, beat name, what the frame
-   shows, and where the subject is (on what, doing what). Beats must later land within ±0.25 s.
+1. **Clip facts.** Duration L, frame dimensions, aspect, cuts, delivery rate if specified and whether it loops.
+2. **Shot timeline.** For each beat mark onset, peak, release and any required synchronization. Sample more
+   densely where motion changes. Record what appears, its position and which edge disappears at an overlap.
 3. **Object inventory.** For every object that is ever larger than about 2 % of the frame: its parts, shape language,
    size relative to a known reference (the main character's height is usually the best ruler), position relative to
    other objects, and the frames where it is best seen. Measure sizes and positions from several frames, and check
@@ -112,21 +85,16 @@ It is not a file in any repository.
 
 ## 2. Goal and priorities
 
-- **Goal:** a real-time interpretation that reads as the same shot: the same beats at the same times, the same
-  composition and camera moves, the same palette and light, believable motion.
-- **Not the goal:** a pixel match. Offline-rendered references have millions of blades and leaves. Match the richness
-  with clumped geometry near the camera and detailed shading farther away, not by dropping detail.
-- **When you must trade off:** (1) smooth, physical subject and camera motion, (2) composition and timing,
-  (3) object detail, (4) light and palette, (5) particles and atmosphere effects. Performance comes after all of
-  these.
+Match the approved beats, framing, motion, palette and light. Select a diagnostic for each uncertainty.
+For an overlap, inspect flat material IDs around the crossing. For a moving highlight, freeze the pose and
+vary the light to distinguish a surface reflection from a screen effect. Compare again during playback.
 
-## 3. Comparison tooling (build it before the first milestone)
+## 3. Comparison tools
 
-Keep it in your scratch space, never in the deliverable or in a repository. It costs an hour and saves days. The
-renders come from \`renderAt\`; the tools only read the images it returns and the reference frames.
+Use the host's rendering and playback commands. Keep comparison tools out of the repository and the delivered effect.
 
 - **Frame viewer:** renders the effect at chosen times (\`renderAt\` after \`setLoopDuration({ seconds: L })\`), a crop
-  or zoom of them, and a live view with an fps readout.
+  or zoom of them, and a live view with frame timing.
 - **Side-by-side:** the reference frame and the render at the same time, full frame or the same crop.
 - **Pixel measurement:** mean RGB and 10/50/90 percentiles over a cropped region in both images, filtered by a simple
   class test (green-dominant for grass and foliage, red over green over blue for soil).
@@ -148,15 +116,15 @@ frame with the measured patch colours painted on passes a colour-only check.
   cells that match the reference at each timeline row. Measure it on the reference itself first (two different
   shots; the same shot 1 s apart) so the number has a scale.
 - **Optional: a fresh reviewer.** When your tool can start a subagent, have one with no access to the conversation
-  or the source judge the side-by-sides against the section 0 checklist.
+  or the source judge the side-by-sides against the applicable checks in section 0.
 
 ## 4. Scene construction
 
-- **Model:** SDF raymarching (the raymarched SDF scene structure; borrow ground marching and fog from the terrain
-  structure, see \`shader-craft-subject-routing\`). Scene contract \`vec2 map(vec3 p)\` returning
-  \`vec2(distance, materialId)\`, with material ids as named constants. Split work into passes where it helps (for
-  example a half-resolution volume or bloom pass on an internal texture).
-- **Scale:** the main subject's height is 1 unit unless the breakdown says otherwise. Place everything from the
+- **Model.** Choose from the measured shot. For graphic animation, composite 2D masks in layer order. For
+  sculpted solids, use an SDF returning distance and material ID. For landscapes, combine a heightfield with
+  separate solid intersections where needed. For clouds, integrate the visible density interval. Identify
+  the layer or hit that owns each occlusion. Split passes only where the target host supports them.
+- **Scale:** choose a visible reference length. Place everything from the
   measured relative positions, then tune against the side-by-sides.
 - **Bounds and LOD:** a bounding volume around every object group; evaluate detailed SDFs only inside it, and blend
   the bound into the detail near its margin so the field stays continuous (soft shadows read the bound). Reduce noise
@@ -172,18 +140,15 @@ frame with the measured patch colours painted on passes a colour-only check.
 
 ## 5. Animation
 
-- Key the timeline in clip seconds and convert once: \`float T = time * CLIP_SECONDS;\`, where \`time\` is the engine's
-  0..1 loop phase and \`CLIP_SECONDS\` is a named constant equal to L, the loop length set with
-  \`setLoopDuration({ seconds: L })\`. The effect cannot read the loop length, so the constant carries it. While
-  building, an agent-only \`START_TIME\` offset shifts the clip (\`T = mod(time * CLIP_SECONDS + START_TIME,
-  CLIP_SECONDS)\`), and an agent-only \`FREEZE_TIME\` (≥ 0 freezes on that second) holds a pose; both are removed before
-  delivery.
-- Everything is computed analytically from \`T\`: keyed speeds integrated exactly, foot planting by phase, closed-form
-  springs for secondary motion, ballistic arcs for jumps and props, and a camera follow solved in closed form.
-  Evaluate the subject state once per pixel before marching, not inside \`map\`.
-- Key the timeline to the breakdown: speed keys (time, speed, cadence), event times (jumps, contacts, interactions),
-  and camera holds per beat. A pause on the reference (settling on a ledge, gathering for a jump) is part of the
-  timing; reproduce it.
+- Convert to clip seconds once. For a loop use \`CLIP_SECONDS * fract(time)\` in both shaders. The constant
+  equals the length L set with \`setLoopDuration({ seconds: L })\`. For a one-shot sample, use
+  \`CLIP_SECONDS * clamp(time, 0.0, 1.0)\` so phase 1 holds the end where the host preserves that phase.
+  For inspection, \`START_TIME\` offsets the clip clock in seconds. A nonnegative \`FREEZE_TIME\` overrides
+  that clock with the specified second. Remove these controls and their branches before delivery.
+- Evaluate pose once per pixel before marching. Integrate keyed speeds and cadence analytically where possible.
+  If state depends on prior frames, verify a sequence from reset. Keep intentional discontinuities on the
+  observed frames. For a one-shot clip sample within the shot and hold its last pose for inspection. Explain
+  the host's repeating playback and never invent a bridge across a cut.
 - Props that interact with the subject (balls, doors, ropes) are keyed relative to the subject, so retiming the
   subject keeps them in place.
 - Anything that cycles inside the clip (a gait, a flag, water) completes a whole number of cycles over the loop, or
@@ -191,33 +156,26 @@ frame with the measured patch colours painted on passes a colour-only check.
 
 ## 6. Camera, light and atmosphere
 
-- **Camera:** a damped follow with per-beat holds and offsets taken from the camera log (pull-backs, holds, rushes,
-  height changes), blended with smooth weights. Check framing numerically: subject height in frame and horizon line
-  against the reference at every timeline row.
+- **Camera.** Reproduce the measured camera, including a locked view. Use damping only when the movement
+  shows it. Compare the horizon and subject height at each beat.
 - **Light:** key direction and color from the breakdown, sky and bounce fill, soft shadows that never go black, AO.
 - **Sky, clouds, haze, god rays, particles:** as the breakdown shows. Cheap 2D or analytic versions are fine where
   the reference treats them as background (section 9).
 - **Pipeline:** linear lighting, exposure, a tonemapper chosen by comparing measured saturation with the reference,
-  \`linearToSrgb\`, vignette if the reference has one, and \`ditherTPDF\`. The loop seam is clean (fade or matched end
-  state): render \`time\` 0 and just under 1 side by side.
+  \`linearToSrgb\`, vignette if the reference has one, and \`ditherTPDF\`. For loops, play through the seam twice. Check position,
+  velocity, light and procedural phase. Use a fade only if the source has one.
 
 ## 7. Milestones
 
 1. **Breakdown and tooling** (sections 1 and 3). Stop for approval in the conversation.
 2. **Blockout and timeline:** stand-in shapes for everything, the subject moving through every beat, the camera
    following. Check every timeline row with \`renderAt\` (or the agent-only \`FREEZE_TIME\`) against the reference.
-3. **Motion:** final gait, states, secondary motion, jumps and prop interactions. Prove smoothness with strips and the
-   probe.
-4. **Subject detail:** the sculpted character or subject, close-ups at 8 phases plus mid-action.
-5. **Environment detail:** every object built from its parts, matched by side-by-side and measured color.
-6. **Light, color and atmosphere:** matched by sampled pixels.
-7. **Reference pass:** walk every timeline row and every object again, and fix the biggest remaining differences.
-8. **Performance pass:** keep the look. First exact changes (precomputation, tighter culling, skipping detail that
-   cannot win a min or smax), verified by the diff tool to change nothing; then near-exact ones with their measured
-   difference reported. Report per-beat times before and after, on both backends.
-
-At every milestone, render the timeline times next to the reference, plus the strips and close-ups from section 0;
-then critique, fix and re-render, at least 3 passes, before moving on.
+3. **Motion and detail.** Verify action, secondary responses, contacts and occlusion in motion. Match subject
+   and environment with measured close-ups, then match lighting and atmosphere.
+4. **Review.** Compare every beat on both backends. Correct the largest mismatch and repeat the original
+   and withheld frames. Report remaining errors or unverified checks.
+5. **Performance.** Compare warm runs of a typical beat and the most expensive beat using the same size,
+   quality and timing. Follow the frame budget method in \`shader-craft-frame-budgets\`.
 
 ## 8. Controls and deliverables
 
@@ -229,16 +187,12 @@ then critique, fix and re-render, at least 3 passes, before moving on.
   expensive features. Named constants hold the rest of the keyed timeline, including \`CLIP_SECONDS\`.
 - **Deliverable:** the effect: its definition plus the GLSL and WGSL source of every program, each bundled with
   \`bundleShader\` and passing \`checkShader\`, rendering the same image on both backends. Report in the conversation:
-  a tuning guide, the simplifications and why, the section 0 checklist marked pass or fail with its evidence,
-  measured color matches, and fps per beat on each backend. The breakdown stays in the conversation; there is no
-  separate shader file or reference document in a repository.
+  a tuning guide, the simplifications and why, evidence for each applicable check in section 0,
+  measured color matches and timings on each backend. Keep the breakdown in the conversation.
 
 ## 9. Simplifications
 
-Allowed without asking: no depth of field, no motion blur; background clouds and birds as 2D layers; faces left
-unmodelled when the reference never shows them.
-
-Everything else needs approval first. That includes shading-only ground cover, decal-only props, fewer or simpler
-background objects, dropping shadows or detail for speed, and any change to the timeline or camera that departs from
-the reference.
+Use the approved omissions. Keep details that explain the shot, including focus, shadows and background
+action where they matter. Identify each approximation and the frame where it is most visible. If a required
+effect needs a different host or changes the requested deliverable, explain the constraint and get approval.
 `

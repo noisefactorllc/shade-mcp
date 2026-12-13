@@ -1,6 +1,8 @@
 // Adapted for Noisemaker effects from gokayfem/shader-skills skills/shader-art-coding/references/rendering-pipeline.md
-// at e09bc993bf04201f26c03c87c89210e9b472f526 (MIT, Copyright (c) 2026 gokayfem).
-// The licence text is in ./license.ts; the upstream record is ./provenance.json.
+// at c6b9cbd0deab5a3ccc1bdc62285e6c07d9669e60 (MIT, Copyright (c) 2026 gokayfem).
+// Also adapted from material-sampling.md, vegetation-habitats.md and forest-lod-temporal.md in the same directory.
+// GLSL Studies by Gökay Aydoğan (gokayfem/glsl-studies) supplies additional examples.
+// See ../license.ts for the MIT notices and ../provenance.json for source paths and revisions.
 
 export const RENDERING_PIPELINE = `# Rendering Pipeline
 
@@ -15,6 +17,7 @@ or fog that ignores the sky.
 - Lighting
 - Shadows, occlusion, thickness
 - Color and materials
+- Material sampling, vegetation and temporal history
 - Sky, fog and aerial perspective
 - Volumes
 - Exposure and tonemapping
@@ -105,6 +108,12 @@ Rules that keep it believable:
   overcast, 10000 K blue sky.
 - Metals have no diffuse: \`metal = 1\` with \`albedo\` as the specular color (gold \`vec3(1.0, 0.78, 0.34)\`).
 
+## Material sampling, vegetation and temporal history
+
+Use \`shader-craft-material-sampling\` for grain and local masks, \`shader-craft-vegetation-habitats\` for rooted
+plants and \`shader-craft-forest-lod-temporal\` for reprojection, coverage and shimmer. For diffuse light transfer
+and underwater scenes see \`shader-craft-world-rendering\`.
+
 ## Sky, fog and aerial perspective
 
 - \`simpleSky(rd, sunDir)\` is a cheap gradient with sun glow. \`atmosphereSky(rd, sunDir, heightKm, intensity)\` is
@@ -119,8 +128,23 @@ Rules that keep it believable:
 
 ## Volumes
 
-- Integrate with \`volumeStep(radiance, transmittance, sigmaT, inScatter, ds)\`. It is energy-conserving, so dense
-  media stay stable with 30-60 steps. The naive \`radiance += T * S * ds\` over-brightens and leaks light.
+Check the installed library before adopting upstream fixes. For a ray parallel to a box face, reject an origin
+outside that slab and leave the interval unconstrained inside it. Never multiply zero by an infinite reciprocal.
+At zero height falloff use the uniform fog limit \`1.0 - exp(-density * distance)\`.
+
+For nonnegative extinction and step length ds, let x be their product in each color channel.
+Accumulate the source scaled by incoming transmittance and \`ds * (1.0 - exp(-x)) / x\` before updating
+transmittance. Near zero use the limit
+\`ds * (1.0 - x/2.0 + x*x/6.0)\` in place of the quotient including ds. A transparent channel still carries
+emission. Use a safe denominator even in an unselected WGSL expression. Check a transparent channel next to
+an absorbing one, then halve ds and compare with the analytic constant-density slab.
+
+For sparse fog, include all interpolation neighbors in each brick's extinction bound. Traverse brick intervals
+in ray order. Count bound violations and exhausted step budgets separately. Compare noisy transmittance
+estimates averaged across seeds with a deterministic fine march. A single matching frame cannot establish bias.
+
+- Inspect the installed \`volumeStep\` on both backends. A clamped denominator alone still suppresses emission
+  at zero extinction. When necessary apply the per-channel integral above in both shaders.
 - Phase in artist units: multiply \`phaseHG\` / \`phaseDualHG\` by 4π so isotropic scattering is 1 and the sun term is
   on the same scale as an ambient color. Without that, the ambient term dominates and clouds look flat.
 - Clouds: density = coverage-remapped fBm times a height profile; light-march 4-6 samples toward the sun with a
@@ -151,7 +175,10 @@ tonemap or encode twice: a washed-out, low-contrast image usually means double e
 - Patterns on surfaces: filter instead of supersampling. \`filteredChecker\`, \`filteredGrid\` and \`filteredStripes\`
   integrate over the pixel footprint. In a raymarcher the footprint is \`t * 2.0 / (resolution.y * focal)\`, which
   needs no derivatives.
-- Noise: fade octaves whose period approaches 2 pixels instead of letting them alias.
+- For filtered fBm, convert the footprint into cells per sample. In a volume take the larger of pixel width
+  and ray step in the same space. Multiply each octave by \`1.0 - smoothstep(0.25, 0.5, width)\` and scale width
+  by the octave frequency ratio. Normalize by the requested spectrum so dropping detail does not boost the
+  lower bands. Return zero for no octaves. Use the same bounds and weights in both shaders.
 
 ## Performance checklist
 
@@ -162,4 +189,57 @@ tonemap or encode twice: a washed-out, low-contrast image usually means double e
 - Prefer analytic derivatives (\`gradientNoiseD\`) over 4-6 extra noise evaluations for normals.
 - Put heavy post-processing (blur, bloom) in its own pass on a smaller internal texture (for example \`width: "50%"\`),
   and make costly features a \`define\` global so the compiler removes them when they are off.
+`
+
+export const MATERIAL_SAMPLING = `# Stochastic material sampling
+
+In the shader-skills patinated brass example, split each cell into triangles. Use the same integer vertex ID
+on both sides of an edge. Hash it to a local rotation and offset. Blend the three transformed grain samples
+with barycentric weights. Squaring and renormalizing the weights retains contrast. Keep trim, lettering and
+engraved recesses in authored coordinates. Debug the grain, recess and their product as RGB. Blue must disappear
+outside the green mask, even under a moving light.
+
+For textures, take gradients of the continuous UV before any cell-dependent branch. For a rotation R and offset b,
+sample at R·uv + b with gradients R·dx and R·dy. Use \`textureGrad(tex, uv2, gx, gy)\` in GLSL and
+\`textureSampleGrad(tex, samp, uv2, gx, gy)\` in WGSL. Apply the same transform to color, normals and roughness.
+Bring tangent-space slopes back into one frame before blending. Differentiate the final blended height for
+relief so changes in the weights affect the normals. Keep masks linear. Inspect a grazing view in motion.
+`
+
+export const VEGETATION_HABITATS = `# Vegetation habitats and anchored wind
+
+In Woodland Edge, choose stable candidate roots from world-cell IDs. Exclude open water, derive moisture from
+bank distance and use accepted crowns to estimate shade at each understory root. Widening the wet bank should
+change species without reseeding the grove. Opening a clearing should change canopy cover without moving water.
+
+Apply wind and contact to the rest pose. Give the root zero displacement, rotate the normal with the stem,
+expand bounds for the furthest tip and shorten steps through distorted SDFs. Evaluate the same parent bend
+at every detail level. For interactive contact use an internal texture with displacement and recovery velocity.
+Keep the grid anchored in world space as the camera moves. Clear newly exposed cells before updating them.
+Check a stationary root, the tip at maximum gust and the trail left after the contact ends.
+`
+
+export const FOREST_LOD_TEMPORAL = `# Forest LOD and temporal shimmer
+
+Share parent bend, seed and shading between individual branches and a distant crown. For positive forward
+depth z, vertical focal length f in half-frame units and framebuffer height H, an omitted transverse detail e
+spans \`e * f * H / (2.0 * z)\` pixels.
+Cull behind-camera instances before division. Blend over an error interval. Test a resize and a moving view.
+
+An atlas needs matching coverage, normal, depth and material data. Select the view in tree space. Gate depth
+by coverage, sample it with nearest filtering and refine the ray hit within the slice. Keep color filtering
+inside the tile. A flat card cannot reproduce depth-dependent overlap. Where the host has no atlas or mesh
+pass, describe an analytic crown as a proxy.
+
+## Temporal reprojection
+
+Reproject the previous deformed position with the previous camera. Reject a cut, off-screen UV, a change
+between sky and geometry, inconsistent depth or a different material. Test neighboring depths individually
+before interpolating valid history. Clamp accepted history to the current neighborhood. For a flat reflection,
+test a virtual point along the viewing ray extended by the reflected path length. Reject that approximation
+on curved surfaces. Reset on a camera cut or a change to the buffer layout.
+
+Compare luminance only on mutually visible pixels. Show rejected history separately so newly exposed areas
+do not count as shimmer. Test a fixed camera, a sideways move, wind alone, an occluder and a cut. Replay the
+same steps on both backends. A previous frame sampled at the same screen pixel can belong to another tree.
 `

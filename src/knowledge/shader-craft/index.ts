@@ -11,10 +11,10 @@ import { FORMULA_CODE_COUPLES_TERRAIN } from './references/formula-code-couples-
 import { FORMULA_COOKBOOK } from './references/formula-cookbook.js'
 import { NOISE_USE_CASES } from './references/noise-use-cases.js'
 import { PROCEDURAL_BUILDINGS } from './references/procedural-buildings.js'
-import { RENDERING_PIPELINE } from './references/rendering-pipeline.js'
+import { RENDERING_PIPELINE, MATERIAL_SAMPLING, VEGETATION_HABITATS, FOREST_LOD_TEMPORAL } from './references/rendering-pipeline.js'
 import { SDF_LIBRARY_GUIDE } from './references/sdf-library-guide.js'
-import { SHADER_WORKFLOW } from './references/shader-workflow.js'
-import { SUBJECT_ROUTING } from './references/subject-routing.js'
+import { SHADER_WORKFLOW, FRAME_BUDGETS } from './references/shader-workflow.js'
+import { SUBJECT_ROUTING, EXAMPLE_SELECTION, RESEARCH_STUDIES, WORLD_RENDERING } from './references/subject-routing.js'
 import { TERRAIN_PRODUCTION } from './references/terrain-production.js'
 import { WATER_QUALITY } from './references/water-quality.js'
 
@@ -50,11 +50,19 @@ export const SHADER_CRAFT_CATEGORY = 'shader-craft'
 const UPSTREAM = SHADER_CRAFT_PROVENANCE.upstream
 const REFERENCES = 'skills/shader-art-coding/references/'
 
-// Each document names the upstream file it adapts and the original sources of
-// the techniques it teaches. SHADER_CRAFT_CREDITS has the full table.
-function source(path: string, techniques: string): string {
-  return `shader-skills by gokayfem (${UPSTREAM.license}, ${UPSTREAM.copyright}), ${path} at ${UPSTREAM.commit}; ` +
-    `techniques: ${techniques}`
+// Credit the guidance separately from the library that supplies the paired implementations.
+function source(id: string, path: string, techniques: string): string {
+  const { guidance, files } = SHADER_CRAFT_PROVENANCE
+  const inputs = files.filter(file => file.adaptedAs.includes(id))
+  const revision = inputs.find(file => file.path === path)?.revision
+  const origin = revision ? guidance[revision] : UPSTREAM
+  const parts = [`shader-skills by gokayfem (${origin.license}, ${origin.copyright}), ${path} at ${origin.commit}`]
+  if (revision) parts.push(`paired library: ${UPSTREAM.repository} at ${UPSTREAM.commit}`)
+  if (inputs.some(file => file.revision === 'studies')) {
+    const studies = guidance.studies
+    parts.push(`${studies.repository} at ${studies.commit} (${studies.license}, ${studies.copyright})`)
+  }
+  return [...parts, `techniques: ${techniques}`].join('; ')
 }
 
 function doc(
@@ -65,7 +73,7 @@ function doc(
   techniques: string,
   tags: string[],
 ): KnowledgeDocument {
-  return { id, title, content, category: SHADER_CRAFT_CATEGORY, source: source(path, techniques), tags }
+  return { id, title, content, category: SHADER_CRAFT_CATEGORY, source: source(id, path, techniques), tags }
 }
 
 const QUILEZ_SDF = 'Inigo Quilez (distance-function, smooth minimum and repetition articles)'
@@ -141,6 +149,62 @@ export const SHADER_CRAFT_DOCUMENTS: KnowledgeDocument[] = [
     ['routing', 'subject', 'characters', 'plants', 'landscape', 'buildings', 'materials', '2d', 'motion design'],
   ),
   doc(
+    'shader-craft-example-selection',
+    'GLSL Studies: example selection, assembly, clocks and coupled motion',
+    EXAMPLE_SELECTION,
+    `${REFERENCES}example-selection.md`,
+    'Gökay Aydoğan (GLSL Studies collections, pond after rain and study tooling); shader-skills jump flooding',
+    ['glsl studies', 'coupled', 'pond', 'motion', 'uTime', 'uLoop', 'jump flood', 'example selection', 'showcases'],
+  ),
+  doc(
+    'shader-craft-research-studies',
+    'Research studies: relativity, optics, feedback, mesh SDFs and Gaussian splats',
+    RESEARCH_STUDIES,
+    `${REFERENCES}research-studies.md`,
+    'Bruneton (Schwarzschild orbits), Pearson (reaction diffusion), Audusse et al. (hydrostatic reconstruction), Zwicker, Kerbl and Yu et al. (splats)',
+    ['research', 'relativity', 'lensed disk', 'gaussian splats', 'splat covariance', 'morpho', 'reaction diffusion', 'tidal inlet', 'mesh sdf', 'comb jelly'],
+  ),
+  doc(
+    'shader-craft-world-rendering',
+    'World rendering: currents, underwater scenes, lighting and diffuse transfer',
+    WORLD_RENDERING,
+    `${REFERENCES}world-rendering.md`,
+    'Cabral and Leedom (streamlines), Goral et al. (diffuse transfer), shader-skills world examples',
+    ['world rendering', 'kelp', 'sponges', 'wreck', 'current', 'radiosity', 'transfer', 'spherical harmonics', 'curled leaf'],
+  ),
+  doc(
+    'shader-craft-material-sampling',
+    'Stochastic material sampling: tiled grain, local masks and relief',
+    MATERIAL_SAMPLING,
+    `${REFERENCES}material-sampling.md`,
+    'Morten S. Mikkelsen (hex tiling), SamG-Coder (SmartImposter ground sampling and KingdomComeGlueMapper UV audit)',
+    ['stochastic', 'material sampling', 'grain', 'patina', 'brass', 'textureGrad', 'textureSampleGrad', 'tiling'],
+  ),
+  doc(
+    'shader-craft-vegetation-habitats',
+    'Vegetation habitats: moisture, canopy, understory and anchored wind',
+    VEGETATION_HABITATS,
+    `${REFERENCES}vegetation-habitats.md`,
+    'SamG-Coder (SmartImposter stand growth and biome roles), Gökay Aydoğan (GLSL Studies wind)',
+    ['vegetation', 'habitats', 'woodland edge', 'groves', 'foliage', 'canopy', 'understory', 'wind', 'grass contact'],
+  ),
+  doc(
+    'shader-craft-forest-lod-temporal',
+    'Forest LOD: impostors, temporal reprojection, shimmer and disocclusion',
+    FOREST_LOD_TEMPORAL,
+    `${REFERENCES}forest-lod-temporal.md`,
+    'SamG-Coder (SmartImposter-WebGPU, LawnGrass), 0beqz (realism-effects)',
+    ['forest lod', 'temporal', 'reprojection', 'disocclusion', 'shimmer', 'impostors', 'atlas', 'projected error', 'history'],
+  ),
+  doc(
+    'shader-craft-frame-budgets',
+    'Frame budgets: measuring shader cost and preserving motion',
+    FRAME_BUDGETS,
+    `${REFERENCES}frame-budgets.md`,
+    'shader-skills frame budgets and optimization procedure',
+    ['benchmark', 'frame budgets', 'median', 'p95', 'profiling', 'optimization', 'timing', 'startup'],
+  ),
+  doc(
     'shader-craft-shader-workflow',
     'Shader workflow: visual contract, layering order and review checklist',
     SHADER_WORKFLOW,
@@ -174,9 +238,9 @@ export const SHADER_CRAFT_DOCUMENTS: KnowledgeDocument[] = [
       'BRDF); Stephen Hill (wrap lighting, ACES fit); Barre-Brisebois and Bouchard (translucency); Sebastien Hillaire ' +
       '(volumes, sky); Andrew Schneider (clouds); Troy Sobotka and Benjamin Wrensch (AgX); Khronos Group (PBR ' +
       'Neutral); Bjorn Ottosson (Oklab); Krystek (blackbody); Neckel (limb darkening); Jorge Jimenez (interleaved ' +
-      'gradient noise); Martin Roberts (R2); Keinert et al. (enhanced sphere tracing)',
+      'gradient noise); Martin Roberts (R2); Keinert et al. (enhanced sphere tracing); Amanatides and Woo (grid traversal)',
     ['rendering', 'lighting', 'pbr', 'shadows', 'sky', 'fog', 'volumes', 'clouds', 'tonemap', 'agx', 'linear', 'srgb',
-      'antialiasing', 'performance'],
+      'antialiasing', 'performance', 'sparse fog', 'octave filtering'],
   ),
   doc(
     'shader-craft-noise-use-cases',
@@ -270,7 +334,7 @@ export const SHADER_CRAFT_DOCUMENTS: KnowledgeDocument[] = [
     SHADER_CRAFT_VIDEO_TO_EFFECT,
     'prompts/video-to-shader-prompt.md',
     'the shader-skills video-to-shader workflow; closed-form springs, critically damped follow and ballistic motion',
-    ['video', 'reference video', 'recreate', 'clip', 'footage', 'breakdown', 'timeline', 'renderAt',
+    ['video', 'reference video', 'recreate', 'clip', 'footage', 'breakdown', 'timeline', 'timestamps', 'occlusion', 'renderAt',
       'setLoopDuration'],
   ),
 ]

@@ -1,6 +1,7 @@
 // Adapted for Noisemaker effects from gokayfem/shader-skills skills/shader-art-coding/references/shader-workflow.md
-// at e09bc993bf04201f26c03c87c89210e9b472f526 (MIT, Copyright (c) 2026 gokayfem).
-// The licence text is in ./license.ts; the upstream record is ./provenance.json.
+// at c6b9cbd0deab5a3ccc1bdc62285e6c07d9669e60 (MIT, Copyright (c) 2026 gokayfem).
+// Also adapted from frame-budgets.md in the same directory.
+// See ../license.ts for the MIT notices and ../provenance.json for source paths and revisions.
 
 export const SHADER_WORKFLOW = `# Shader Workflow
 
@@ -83,7 +84,13 @@ Refine from global to local:
 - One noise layer before many octaves.
 - Performance after the visual target is clear.
 
-Avoid adding noise to hide weak structure. Noise should express a material or natural process.
+Render a baseline at the target size. Inspect it as a thumbnail, in full and at the weakest crop. Pick one
+failure and predict what a debug view will show. If a branch disappears during a gust, draw its bounds first.
+If it stays inside them, inspect the hit distance and material ID before changing shading. Anchor surface detail
+in the space where it forms. Inspect contact in motion, a close crop for sliding and a distant view for shimmer.
+Retest the original view and a second view withheld from tuning. Keep the timestamp of any residual mismatch.
+
+For profiling and optimization see \`shader-craft-frame-budgets\`.
 
 ## 6. Review Checklist
 
@@ -103,4 +110,19 @@ Before finalizing:
 - The bundled programs pass \`checkShader\`.
 - The agent-only debug and time controls are gone.
 - The response explains the globals a person can tune.
+`
+
+export const FRAME_BUDGETS = `# Frame budgets
+
+- Fix the framebuffer size, quality, seed, inputs, exposure, camera path and simulation history. Choose a typical
+  view, the slowest beat and a detail at risk. Separate startup, streaming and shader compilation from warm play.
+- Time the complete effect, isolate one pass, then restore the whole workload. A big change with resolution
+  points to pixel cost. Check march steps and shadow samples before reducing resolution. For shafts, compare
+  a smaller internal target and inspect depth edges. A cached field must be invalidated when its inputs change.
+- Warm both versions. Alternate baseline, candidate, candidate, baseline to reveal drift. Report device, backend,
+  timing method, sample count, median and p95 milliseconds and run-to-run spread. Overlapping runs can be
+  inconclusive. GPU timestamps, CPU submission and displayed frame intervals measure different work. A readback
+  includes synchronization. Keep captures and \`renderAt\` calls out of playback timing.
+- Recheck moving edges and the fixed crop at the original settings. If the brief sets a budget, report the
+  shortfall and the visible cost of the proposed tradeoff before changing the target.
 `

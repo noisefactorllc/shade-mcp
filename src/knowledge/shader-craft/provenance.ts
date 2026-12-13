@@ -22,6 +22,8 @@ export interface ShaderCraftProvenance {
     license: string
     copyright: string
   }
+  /** Additional authoring sources, independent of the paired library and example revision. */
+  guidance: Record<string, ShaderCraftProvenance['upstream']>
   adaptation: {
     target: string
     /** Date the adapted copy was made. */
@@ -30,7 +32,9 @@ export interface ShaderCraftProvenance {
   files: Array<{
     /** Path in the upstream repository. */
     path: string
-    /** Git blob hash of the file at `upstream.commit`. */
+    /** Key in guidance. Files without a key use the base upstream revision. */
+    revision?: string
+    /** Git blob hash of this file at the recorded revision. */
     blob: string
     /** Document ids and exported names that carry this file's adaptation. */
     adaptedAs: string[]

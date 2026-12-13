@@ -1,6 +1,8 @@
 // Adapted for Noisemaker effects from gokayfem/shader-skills skills/shader-art-coding/references/subject-routing.md
-// at e09bc993bf04201f26c03c87c89210e9b472f526 (MIT, Copyright (c) 2026 gokayfem).
-// The licence text is in ./license.ts; the upstream record is ./provenance.json.
+// at c6b9cbd0deab5a3ccc1bdc62285e6c07d9669e60 (MIT, Copyright (c) 2026 gokayfem).
+// Also adapted from example-selection.md, research-studies.md and world-rendering.md in the same directory.
+// GLSL Studies by Gökay Aydoğan (gokayfem/glsl-studies) supplies additional examples.
+// See ../license.ts for the MIT notices and ../provenance.json for source paths and revisions.
 
 export const SUBJECT_ROUTING = `# Subject Routing
 
@@ -13,8 +15,10 @@ Shorthand: "couples-sdf 17" is section 17 of \`shader-craft-formula-code-couples
 "couples-materials" name \`shader-craft-formula-code-couples-terrain\` and \`-materials\`; "cookbook" is
 \`shader-craft-formula-cookbook\`; "sdf-library-guide", "rendering-pipeline" and "library-index" name the
 \`shader-craft-sdf-library-guide\`, \`shader-craft-rendering-pipeline\` and \`shader-craft-library-*\` references.
-Starting structures are the upstream skill's render-verified template shaders, named here so you can rebuild their
-structure as an effect from the shader-craft library.
+Use \`shader-craft-example-selection\` for GLSL Studies sources and offline assembly. See
+\`shader-craft-research-studies\` for optical paths, splats and simulations, and \`shader-craft-world-rendering\`
+for underwater scenes and light transport. The table names starting structures. Check the paired examples
+and library installed in the target before calling a helper.
 
 ## Contents
 
@@ -145,4 +149,82 @@ The formula files name operators by geometry so they stay reusable. Typical subj
 | coverage field | clouds, foliage canopy, fog banks |
 | sparse stochastic spot field | freckles, stars, sparkles, pores |
 | stratified material channels | rock / grass / snow layering |
+`
+
+export const EXAMPLE_SELECTION = `# GLSL Studies example selection
+
+Search the README in gokayfem/glsl-studies by subject and open the source linked from the closest preview. For the
+original collections, a local checkout can print the complete fragment with
+\`python3 tools/studies.py source volumes/23\`. For sculpt, materials, volumes and interfaces the runnable
+fragment lives under \`animated/\`. Their \`lib/\` modules may require common layers and earlier studies. Use
+\`python3 tools/studies.py source sculpt/13 --library\` to resolve them. Other collections use \`lib/\` for the
+complete shader. Check \`credit.md\`, \`LICENSE\`, \`THIRD_PARTY_NOTICES.md\` and the specific header before reusing code.
+Keep the applicable notices. The finished effect has no network dependency on either repository.
+
+For the standard original study, use the actual framebuffer size for \`uResolution\`. In GLSL and WGSL compute
+study seconds as \`3.0 * fract(time)\` and use the loop branch where \`uLoop\` exists. A 4:3 view at phase 0.4
+corresponds to the still at 1.2 seconds. Verify per-study controls in source before binding globals. A generic
+control name can drive a gust in one scene and a diagnostic in another.
+
+The \`showcases/\` comparisons come from shader-skills. Use 16:9, seconds and a zero-based frame counter.
+Compare the baseline and applied function at the same inputs. Read the underlying multipass graph before
+porting a simulation. In particular, the jump flood example uses a nearest-filtered 256 × 256 RGBA32F
+ping-pong texture. Seed at reset, halve the jump from 128 to 2 over successive updates, then take the unit
+step in the image pass and preserve the sign. Match integer texel reads with GLSL \`texelFetch\` and WGSL
+\`textureLoad\` and check the boundary coordinates explicitly.
+
+## Choose by motion and contact
+
+| GLSL Studies source | What to inspect in the effect |
+|---|---|
+| \`coupled/11\` pond after rain | Freeze the impact point from the leaf pose at release. Start the ripple at impact. Delay the fish response by distance divided by wave speed and ease it back before the next event. Compare the front and fish masks separately. |
+| \`collective/03\` school splitting around a rock, \`fluids/02\` cylinder wake | Check clearance at the obstacle, downstream convergence and stable IDs. Distinguish analytic paths from transported state. |
+| \`growth/02\` roots around stones, \`locomotion/01\` inchworm, \`everyday/01\` settling leaves | Anchor contacts in object or world space. Isolate the leading edge or planted endpoint at the reversal. |
+| \`microscopic/02\` cilia, \`resonance/03\` Chladni plate, \`astronomy/03\` shepherd moon | Separate spatial phase from the loop oscillator. Inspect a node, a traveling crest or the moving gap at several phases. |
+| \`memory/01\` fogged glass | Compare the passing fingertip and the decaying trace. Reconstruct a known path analytically or persist the field for interactive input. |
+| \`terrain/63\` flooded valleys, \`terrain/67\` desert pavement | Share a water datum across the catchment. Transition from resolved stones to filtered detail as their projected size shrinks. |
+`
+
+export const RESEARCH_STUDIES = `# Research studies
+
+Use the shader-skills \`templates/\` and \`multipass/\` sources to trace the math and debug paths. Verify
+that both languages support the technique in the target host. The upstream relativity, splat and transfer
+modules describe techniques that may require local implementations.
+
+- **Optics and relativity.** In \`morpho\`, keep pigment and veins in wing space and vary the structural return with orientation.
+  In \`comb-jelly\`, intersect the ellipsoid twice, attenuate the far comb rows through the gel and add the near
+  rows last. In \`lensed-disk\`, integrate the Schwarzschild orbit in its plane with bounded angular steps.
+  For inverse radius u in Schwarzschild units use u″ = 1.5u² − u. Check capture, escape and disk crossings.
+  Cache a ray path only while the camera and geometry it depends on remain fixed.
+- **Feedback.** For \`reaction-diffusion\`, store concentrations in RG, read a four-neighbor Laplacian, apply
+  diffusion, reaction, feed and removal at fixed steps, then derive relief from the resulting field.
+  For \`tidal-inlet\`, reconstruct face depths above the higher bed or gate, bound total outgoing flux by available water
+  and use each face flux with opposite signs in neighboring cells. Track boundary flow and sediment separately.
+  A closed gate and still lake should preserve volume and show no spurious current.
+- **Distance fields and Gaussian splats.** For \`mesh-sdf-baker\`, compare the sampled field with exact triangle distance
+  and winding sign, subtract an error margin from steps and refine bracketed hits. For \`seed-head-splats\`,
+  reject near-plane crossings before projection, transform covariance into screen space and check eigenvalues.
+  When widening tiny ellipses, scale opacity by the square root of the old to new determinant ratio. Compare
+  accumulated coverage in motion. See \`shader-craft-rendering-pipeline\` for filtering, transport and history.
+`
+
+export const WORLD_RENDERING = `# World rendering
+
+Start with camera motion and the gaps between layers. Use shader-skills' world templates for the shot.
+Inspect the native graph for retained light transport. When adapting a WebGPU world, trace the host bindings and
+camera transforms that supply the WGSL. Identify substitutes for mesh generation, atlas baking and streaming.
+
+- **Currents and light.** In \`streamline-press\`, integrate in both directions and taper paper-noise samples
+  along the streamline. In \`kelp-passage\` keep blade bases anchored. In \`sponge-shelf\` compare inner and outer
+  wall normals. Orbit \`ribbed-wreck\` until ribs overlap and view grazing-ray cost. For \`tide-observatory\`
+  separate the moon's silhouette from its sunlit fraction. Turn fog off to check the depth layers.
+
+## Light transfer
+
+For a room, use visibility, patch area, facing cosines and inverse squared distance to weight diffuse exchange.
+Limit the sum of transfer weights. Seed direct illumination, then gather each iteration from the last complete
+solution in a separate floating-point texture. Invalidate it when the lamp, geometry or reflectance changes.
+Compare direct light alone with the full result. For a curled leaf, keep front and back spherical harmonic
+coefficients in identical order in GLSL and WGSL. Reconstruct irradiance for the lamp direction before applying
+local pigment and Beer-Lambert transmission. Inspect negative ringing near the fold against direct evaluation.
 `

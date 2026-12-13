@@ -1,5 +1,5 @@
 // Adapted for Noisemaker effects from gokayfem/shader-skills skills/shader-art-coding/SKILL.md
-// at e09bc993bf04201f26c03c87c89210e9b472f526 (MIT, Copyright (c) 2026 gokayfem).
+// at c6b9cbd0deab5a3ccc1bdc62285e6c07d9669e60 (MIT, Copyright (c) 2026 gokayfem).
 // The licence text is in ./license.ts; the upstream record is ./provenance.json.
 
 export const SHADER_CRAFT_WORKFLOW = `# Shader Craft for Noisemaker Effects
@@ -15,20 +15,24 @@ can produce it, build it in inspectable stages, and verify each stage with a deb
 
 ## Workflow
 
-1. **Target.** State the image: subject, camera and framing, dominant forms, materials, light, motion, and what
-   changes over one loop.
-2. **Route.** Pick the rendering model and starting structure from the subject routing reference
-   (\`shader-craft-subject-routing\`): 2D distance fields (posters, icons, patterns), SDF raymarching (objects,
-   characters), heightfield marching (landscapes), volume integration (clouds, smoke, fire). Decide the passes: one
-   program, or several passes with internal textures for blurs, state and feedback.
-3. **Assemble from the library.** Find building blocks in the shader-craft library index references
-   (\`shader-craft-library-*\`) and call them by name. Do not paste or re-derive library code; it is tested.
-4. **First image fast.** Coordinates, background, one primitive, one light. Then add the debug views.
-5. **Refine in order:** proportions, composition, material separation, lighting, atmosphere, color, antialiasing,
-   performance.
-6. **Bundle and check.** \`bundleShader\` inlines exactly the library functions each program uses, in GLSL and WGSL.
-   \`checkShader\` lints the bundled programs. Fix every error, render both backends (\`setBackend\`), remove the
-   agent-only controls, then deliver the effect.
+1. Establish the target and the host. For a repair, reproduce the fault at the original camera, inputs and
+   quality. Preserve public arguments, texture bindings and defaults. For a new subject, identify the forms,
+   lighting, movement and contact that must survive the shot. Set a budget if the brief specifies one.
+2. Find the closest preview in GLSL Studies and read the linked source. See \`shader-craft-example-selection\` for
+   collection paths, clock conversion and offline examples. Trace a helper from its caller to its definition.
+   Verify which debug branches exist. Record the source, revision, dependencies and notices for reused code.
+3. Choose a representation by what changes in the view. Layer masks for graphics, trace solids for parallax,
+   march a heightfield for terrain or integrate a bounded density for clouds. Check the actual pass graph for
+   anything that retains history. A gallery comparison can replace that graph with an analytic approximation.
+4. Query \`searchShaderLibrary\` for both signatures. Use \`getShaderCraftExample\` from the installed knowledge
+   module for a paired starting point. An upstream name alone does not make a helper available. For missing
+   math write the GLSL and WGSL together and compare intermediate values before shading.
+5. Inspect a baseline at delivery size. Test silhouette and contact with flat IDs, then motion, material and
+   lighting. Fix the largest visible error and compare the same view plus another time or angle. Inspect moving
+   edges, reversals, resets and the seam. See \`shader-craft-frame-budgets\` for profiling.
+6. Run \`bundleShader\` and then \`checkShader\` on each language separately. Compile every variant on its backend.
+   Verify \`state.backend\` after \`setBackend\`. Compare displayed frames at matched settings and times, including
+   an asymmetric frame. Remove debug controls, then check the final pair again.
 
 ## Conventions
 
@@ -42,7 +46,12 @@ can produce it, build it in inspectable stages, and verify each stage with a deb
   default) and the effect cannot read it. Drive motion with whole cycles per loop: \`sin(TAU * k * time)\` with
   integer k, and sample noise on a circle in time (\`vec2(cos(TAU * time), sin(TAU * time)) * radius\`). Every
   time-driven value must be equal at time 0 and time 1. \`frame\` counts frames, never wraps, and does not loop.
-  Feedback and state textures carry earlier frames, so their output depends on history, not on time alone.
+  Match velocity as well as position across the seam. \`renderAt\` samples a phase with zero elapsed simulation
+  time. For feedback, compare the same sequence of steps from identical reset and warm-up conditions.
+- **Pass graph.** For each texture identify its writer, consumers, dimensions, RGBA format, filtering and whether
+  it holds this step or the last. Use \`type: "compute"\` for state updates, simulations and multiple outputs.
+  WebGL2 executes the corresponding GLSL as a render pass. Preserve the WGSL update order, precision and
+  boundary rules. Keep previous and next state separate. Inspect the first frame after a reset or resize.
 - **Art controls are globals:** every value a person should tune becomes a global. Use \`uniform:\` for values that
   move live and \`define:\` for choices that remove code (a \`define\` global compiles another program when it changes).
   Append new globals at the end, declare every uniform a program reads, and never name a global after an engine
@@ -74,10 +83,12 @@ can produce it, build it in inspectable stages, and verify each stage with a deb
 - Write float literals: \`2.0 * PI\`, \`clamp(x, 0.0, 1.0)\`. WGSL does not convert between integer and float types
   either.
 - No \`fract(sin(...) * 43758.5453)\` hashes. Use \`hash12\` / \`hash22\` / \`hash33\` (integer PCG) from the shader-craft
-  library. Replace them even when porting with "keep the look": the sine hash's exact pattern already differs
-  between GPUs, and a PCG hash on the same integer cell ids gives the noise the same look. \`checkShader\` reports a
-  sine hash as an error.
-- Guard NaN sources: \`atan(0, 0)\`, \`pow\` of negatives, \`sqrt\` of negatives, \`normalize(vec3(0))\`.
+  library. Hashing the same integer cells can change which features appear. Check the distribution and contrast.
+- Keep \`smoothstep\` edges increasing. For a falloff use \`1.0 - smoothstep(lo, hi, x)\` with \`lo < hi\`.
+  Guard zero-length vectors, two-argument arctangent at the origin, negative square roots and fractional powers.
+  Both arguments of WGSL \`select\` are evaluated. Branch before an unsafe operation or make both operands safe.
+- For positive periods use \`x - period * floor(x / period)\` for GLSL floating-point modulo in WGSL. The
+  remainder operator differs for negative offsets. Convert output parameters into a WGSL return value or struct.
 - Keep \`dFdx\` / \`fwidth\` (WGSL \`dpdx\` / \`fwidth\`) out of non-uniform branches and loops, or use an explicit pixel
   size. WGSL rejects a derivative in non-uniform control flow when it compiles.
 - Never hardwire \`o0\` to \`o7\` in a definition, and never name a global after an engine uniform.
@@ -90,6 +101,13 @@ document; never load every reference at once.
 | Document | Read when |
 |---|---|
 | \`shader-craft-subject-routing\` | starting from a subject ("a jellyfish", "mountains"); maps formal names to subjects |
+| \`shader-craft-example-selection\` | GLSL Studies sources, clocks, assembly, coupled action and feedback |
+| \`shader-craft-research-studies\` | optical paths, lensing, reaction diffusion, shallow water, mesh SDFs and splats |
+| \`shader-craft-world-rendering\` | underwater layers, light transport and relighting |
+| \`shader-craft-material-sampling\` | stochastic grain, authored masks and relief |
+| \`shader-craft-vegetation-habitats\` | moisture, canopy, roots, wind and contact |
+| \`shader-craft-forest-lod-temporal\` | detail selection, impostors, shimmer and history rejection |
+| \`shader-craft-frame-budgets\` | measure startup, warm frame times and visible tradeoffs |
 | \`shader-craft-library-*\` | choosing functions: every shader-craft library function with exactness and uses, one document per module |
 | \`shader-craft-sdf-library-guide\` | modeling: exactness tiers, blends, neighbor-checked repetition, deformation limits, GLSL and WGSL pitfalls |
 | \`shader-craft-rendering-pipeline\` | lighting rigs, shadows/AO, sky and fog, volumes, tonemapping, AA, performance |
@@ -105,10 +123,8 @@ document; never load every reference at once.
 | \`shader-craft-formula-code-couples-materials\` | masks, palettes, lighting terms, polish, motion |
 | \`shader-craft-video-to-effect\` | recreating a reference video as an effect (a person's own agent only) |
 
-The upstream skill ships render-verified starting shaders for these subjects: raymarched SDF scene, terrain, ocean,
-volumetric clouds, 2D SDF poster, pattern swatches, noise progression, noise terrain map, procedural city, alpine
-valley and coastal water. The subject routing reference names them as starting structures; build the equivalent
-effect from the shader-craft library.
+The paired library and examples have their own revision. See \`SHADER_CRAFT_PROVENANCE\` for each file's
+source repository, revision and blob hash.
 
 ## Output expectations
 
