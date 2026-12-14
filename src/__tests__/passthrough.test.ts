@@ -388,6 +388,30 @@ describe('testNoPassthrough (issue #31)', () => {
     expect(result.status).toBe('ok')
   })
 
+  it('waits for paced draws before comparing the input and output', async () => {
+    const input = { width: W, height: H, data: variedBytes() }
+    const w = installFakeViewer(DEFAULT_GLOBALS, {
+      webgpu: true,
+      passes: [{ inputs: { inputTex: 'inputTex' } }],
+      textures: { inputTex: input, global_frame_read: input },
+    })
+    const backend = w[DEFAULT_GLOBALS.renderingPipeline].backend
+    const read = backend.readPixels
+    const frames: number[] = []
+    let completed = 0
+    w[DEFAULT_GLOBALS.canvasRenderer].render = async () => {
+      await new Promise<void>(resolve => setImmediate(resolve))
+      completed++
+    }
+    backend.readPixels = (id: string) => {
+      frames.push(completed)
+      return read(id)
+    }
+    const result = await testNoPassthrough(makeSession('webgpu'), 'filter/fake')
+    expect(frames).toEqual([2, 2, 4, 4])
+    expect(result.status).toBe('passthrough')
+  })
+
   it('reads the output through the fresh read half named by frameReadTextures, not a stale ping-pong half', async () => {
     const input: FakeTex = { width: W, height: H, data: variedBytes() }
     installFakeViewer(DEFAULT_GLOBALS, {

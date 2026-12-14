@@ -33,6 +33,7 @@ interface StatefulViewerOptions {
   liveFrames?: number[]
   uiRenders?: number[]
   uploads?: boolean
+  captureErrors?: string[]
 }
 
 const TEXT_TEXTURE = 'textTex_step_0'
@@ -51,6 +52,7 @@ function installStatefulViewer(globals: ViewerGlobals, specs: Record<string, any
     rebuilds: 0,
   }
   const size = { width: 4, height: 4 }
+  let pending = 0
   const makePipeline = () => {
     const pipeline: any = {
       isCompiling: false,
@@ -65,7 +67,9 @@ function installStatefulViewer(globals: ViewerGlobals, specs: Record<string, any
       getName: () => (state.backendKind === 'wgsl' ? 'WebGPU' : 'WebGL2'),
       textures: new Map<string, any>([['global_frame_read', {}]]),
       device: { queue: { onSubmittedWorkDone: async () => {} } },
-      readPixels: async () => {
+      readPixels: async (id: string) => {
+        if (pending) options.captureErrors?.push('read during render')
+        if (id !== pipeline.frameReadTextures?.get('frame')) options.captureErrors?.push('stale surface')
         const text = backend.textures.get(TEXT_TEXTURE)?.value ?? 0
         const textSize = pipeline.graph.passes[0].uniforms.textSize?.[0] ?? 0
         const data = new Uint8Array(size.width * size.height * 4)
@@ -108,6 +112,17 @@ function installStatefulViewer(globals: ViewerGlobals, specs: Record<string, any
     get pipeline() { return w[globals.renderingPipeline] },
     render: () => {
       if (!w[globals.renderingPipeline]) throw new Error('render without a pipeline')
+      if (options.captureErrors) {
+        if (pending) options.captureErrors.push('overlapping renders')
+        pending++
+        const pipeline = w[globals.renderingPipeline]
+        return new Promise<void>(resolve => setImmediate(() => {
+          state.history++
+          pipeline.frameReadTextures = new Map([['frame', 'surface_' + state.history]])
+          pending--
+          resolve()
+        }))
+      }
       state.history++
     },
     dispose: async () => { w[globals.renderingPipeline] = null },
@@ -175,6 +190,23 @@ describe('captures of a stateful effect start from a reset state', () => {
     ;(globalThis as any).window = originalWindow
     ;(globalThis as any).document = originalDocument
     while (getRefCount() > 0) releaseServer()
+  })
+
+  it('waits for each paced frame before comparing backends', async () => {
+    const captureErrors: string[] = []
+    installStatefulViewer(DEFAULT_GLOBALS, {}, { captureErrors })
+    const result = await testPixelParity(makeSession('webgl2'), 'filter/stateful')
+    expect(captureErrors).toEqual([])
+    expect(result.status).toBe('ok')
+  })
+
+  it('waits for paced warmup and capture frames before sampling a uniform', async () => {
+    const captureErrors: string[] = []
+    const viewer = installStatefulViewer(DEFAULT_GLOBALS, { amount: AMOUNT }, { captureErrors })
+    const result = await testUniformResponsiveness(makeSession('webgpu'), 'filter/stateful')
+    expect(captureErrors).toEqual([])
+    expect(result.tested_uniforms).toEqual(['amount:pass'])
+    expect(viewer.rebuilds).toBeGreaterThan(0)
   })
 
   it('testPixelParity compares both backends after the same frames from a fresh pipeline', async () => {

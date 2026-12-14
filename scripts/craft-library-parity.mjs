@@ -591,7 +591,7 @@ async function renderAll(backend, probes) {
                 pipeline.backend.uploadDataTexture(textureId, new Float32Array(inputData.data), inputData.width, inputData.height)
               }
               const frame = renderer.frameCount
-              renderer.render(0)
+              await renderer.render(0)
               if (state.failure) throw new Error(`Render failed: ${state.failure}`)
               if (renderer.frameCount !== frame + 1) throw new Error('Renderer did not advance')
               await pipeline.backend.device?.queue.onSubmittedWorkDone()

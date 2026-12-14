@@ -229,8 +229,8 @@ export async function testNoPassthrough(
           // registered yet; retry a bounded number of times (same pattern as
           // the parity capture).
           for (let attempt = 0; attempt < 6 && (!inputFrame || !outputFrame); attempt++) {
-            renderer.render(t)
-            renderer.render(t)
+            await renderer.render(t)
+            await renderer.render(t)
             inputFrame = await readInput(inputId)
             outputFrame = await readOutput()
             if ((!inputFrame || !outputFrame) && attempt < 5) await new Promise((res) => setTimeout(res, 80))

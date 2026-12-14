@@ -178,7 +178,7 @@ export async function renderEffectFrame(
         // capture to time 0. Untimed captures keep the historical live-frame
         // readback: the loop is still running and the framebuffer already
         // holds the current frame.
-        if (time !== null && typeof renderer.render === 'function') renderer.render(time)
+        if (time !== null && typeof renderer.render === 'function') await renderer.render(time)
 
         let pixels: Uint8Array | null = null
         let width = canvas.width, height = canvas.height
@@ -194,28 +194,19 @@ export async function renderEffectFrame(
         // (a viewer laid out at 179x179 presents a 512x512 render).
         const surf = pipeline.graph?.renderSurface
         if (surf && backend?.readPixels && backend?.textures) {
-          // Prefer the half of the surface's ping-pong pair the last frame
-          // presented (frameReadTextures); a fixed global_<surface>_read
-          // guess can pick the stale half after the swap.
-          const candidates: string[] = []
-          const frameRead = pipeline.frameReadTextures?.get?.(surf)
-          if (frameRead) candidates.push(frameRead)
-          candidates.push('global_' + surf + '_read')
+          const fallbacks = ['global_' + surf + '_read']
           try {
             const nodes: string[] = []
             for (const k of backend.textures.keys()) if (/node_\d+_out/.test(k)) nodes.push(k)
             nodes.sort((a: string, c: string) => parseInt(a.match(/node_(\d+)/)![1], 10) - parseInt(c.match(/node_(\d+)/)![1], 10))
-            if (nodes.length) candidates.push(nodes[nodes.length - 1])
+            if (nodes.length) fallbacks.push(nodes[nodes.length - 1])
           } catch (e) { /* textures map not iterable */ }
-          // The parity capture draws twice before its first readback; mirror
-          // that here so an async in-flight copy cannot deliver the frame
-          // before the requested one.
-          if (time !== null && typeof renderer.render === 'function') renderer.render(time)
           for (let attempt = 0; attempt < 6 && !pixels; attempt++) {
-            if (attempt > 0 && time !== null && typeof renderer.render === 'function') renderer.render(time)
-            // A read issued right after a draw can return the previous
-            // frame; drain the submitted work first (same as runDslProgram).
+            // Each timed redraw can swap the surface, including on a retry.
+            if (time !== null && typeof renderer.render === 'function') await renderer.render(time)
             await backend.device?.queue?.onSubmittedWorkDone?.()
+            const frameRead = pipeline.frameReadTextures?.get?.(surf)
+            const candidates = frameRead ? [frameRead, ...fallbacks] : fallbacks
             for (const id of candidates) {
               try {
                 const px = await backend.readPixels(id)

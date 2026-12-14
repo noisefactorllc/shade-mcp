@@ -147,6 +147,28 @@ async function renderCapture(shape: BackendShape, options: { canvasOnly?: boolea
 }
 
 describe('renderEffectFrame follows the backend readback order', () => {
+  it('selects the surface published by the last timed draw, including a retry', async () => {
+    installRenderViewer(DEFAULT_GLOBALS, { rows: 'top-down', gl: false })
+    const session = makeSession('webgpu')
+    session.setBackend = async () => {}
+    const w = (globalThis as any).window
+    const pipeline = w[DEFAULT_GLOBALS.renderingPipeline]
+    const reads: string[] = []
+    let frame = 0
+    w[DEFAULT_GLOBALS.canvasRenderer].render = async () => {
+      await new Promise<void>(resolve => setImmediate(resolve))
+      pipeline.frameReadTextures = new Map([['frame', 'surface_' + ++frame]])
+    }
+    const read = pipeline.backend.readPixels
+    pipeline.backend.readPixels = async (id: string) => {
+      reads.push(id)
+      return id === 'surface_3' ? read(id) : null
+    }
+    const result = await renderEffectFrame(session, 'synth/noise', { time: 0.37, warmupFrames: 0 })
+    expect(reads).toEqual(['surface_2', 'global_frame_read', 'surface_3'])
+    expect(result.status).toBe('ok')
+  })
+
   it('flips an undeclared WebGPU readback, as in 1.x', async () => {
     expect(await renderCapture({ rows: 'bottom-up', gl: false })).toEqual(SCREEN)
   })

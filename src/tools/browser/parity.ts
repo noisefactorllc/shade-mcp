@@ -116,7 +116,7 @@ async function captureSurface(
 
     // The same frames at the same loop times on both backends.
     const loop = typeof r.loopDuration === 'number' && r.loopDuration > 0 ? r.loopDuration : 10
-    for (let i = 0; i < frames; i++) r.render(i / (60 * loop))
+    for (let i = 0; i < frames; i++) await r.render(i / (60 * loop))
     await b.device?.queue?.onSubmittedWorkDone?.()
     // A read that finds no texture is retried without rendering again, so
     // every capture shows the state after exactly `frames` frames.

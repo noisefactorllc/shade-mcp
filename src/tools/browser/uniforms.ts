@@ -147,7 +147,7 @@ export async function testUniformResponsiveness(
 
       async function captureMetrics(time: number) {
         if (!renderer) return null
-        renderer.render(time)
+        await renderer.render(time)
         const read = await readFrame()
         if (!read) return null
         const { pixels, width, height } = read
@@ -234,7 +234,7 @@ export async function testUniformResponsiveness(
         // This function is serialized into the page, so the frame count stays
         // a literal.
         const loop = typeof renderer.loopDuration === 'number' && renderer.loopDuration > 0 ? renderer.loopDuration : 10
-        for (let i = 0; i < 60; i++) renderer.render(i / (60 * loop))
+        for (let i = 0; i < 60; i++) await renderer.render(i / (60 * loop))
         if (w[globals.setPausedTime]) w[globals.setPausedTime](0)
         else if (typeof renderer.syncTime === 'function') renderer.syncTime(0)
       }

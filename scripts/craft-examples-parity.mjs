@@ -88,7 +88,7 @@ async function main() {
             const frames = []
             for (const time of times) {
               const frame = renderer.frameCount
-              renderer.render(time)
+              await renderer.render(time)
               if (renderer.frameCount !== frame + 1) throw new Error('Render did not advance')
               const canvas = window.craftExampleCanvas
               const copy = new OffscreenCanvas(canvas.width, canvas.height)
