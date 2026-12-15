@@ -27,9 +27,13 @@ can produce it, build it in inspectable stages, and verify each stage with a deb
 4. Query \`searchShaderLibrary\` for both signatures. Use \`getShaderCraftExample\` from the installed knowledge
    module for a paired starting point. An upstream name alone does not make a helper available. For missing
    math write the GLSL and WGSL together and compare intermediate values before shading.
-5. Inspect a baseline at delivery size. Test silhouette and contact with flat IDs, then motion, material and
-   lighting. Fix the largest visible error and compare the same view plus another time or angle. Inspect moving
-   edges, reversals, resets and the seam. See \`shader-craft-frame-budgets\` for profiling.
+5. Work in two phases. In the **first pass**, make the main forms, depth order and motion readable in a runnable
+   effect with useful defaults. In a collection, share control meanings, units and layout. Give each member a
+   distinct visual mechanism. Save several rendered phases per effect as a baseline.
+   During **visual refinement**, inspect each effect individually. Identify the weakest frame, explain the
+   visible fault and test a specific change in both languages. Compare matched renders and an untuned view.
+   Repeat until the change holds up in motion. See \`shader-craft-shader-workflow\` for visual comparisons and
+   \`shader-craft-frame-budgets\` for profiling.
 6. Run \`bundleShader\` and then \`checkShader\` on each language separately. Compile every variant on its backend.
    Verify \`state.backend\` after \`setBackend\`. Compare displayed frames at matched settings and times, including
    an asymmetric frame. Remove debug controls, then check the final pair again.

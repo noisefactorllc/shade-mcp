@@ -210,7 +210,7 @@ export const SHADER_CRAFT_DOCUMENTS: KnowledgeDocument[] = [
     SHADER_WORKFLOW,
     `${REFERENCES}shader-workflow.md`,
     'the shader-skills workflow guidance',
-    ['workflow', 'planning', 'layering', 'review', 'checklist', 'debug views'],
+    ['workflow', 'planning', 'layering', 'review', 'checklist', 'debug views', 'first pass', 'visual refinement', 'matched renders'],
   ),
   doc(
     'shader-craft-composition-and-debugging',

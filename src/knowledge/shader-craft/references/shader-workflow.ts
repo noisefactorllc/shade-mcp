@@ -39,7 +39,11 @@ Make the effect visible before making it clever:
 4. Add a single color ramp or diffuse light.
 5. Confirm orientation and scale with debug colors.
 
-The first pass should answer: "Is this the right visual family?"
+Judge the first pass by what a viewer sees at the intended size. Can they follow the main shape, its motion and
+its relation to the background? Keep a working default program and render a baseline before detailing it.
+For a collection, compare silhouettes and motion side by side. If two effects differ only by palette or speed,
+give each a distinct operation on shape, space, light or the incoming image. Keep the same surface meanings and
+controls across related effects so an artist can exchange them without rewiring the composition.
 
 ## 3. Layering Order
 
@@ -84,11 +88,25 @@ Refine from global to local:
 - One noise layer before many octaves.
 - Performance after the visual target is clear.
 
-Render a baseline at the target size. Inspect it as a thumbnail, in full and at the weakest crop. Pick one
-failure and predict what a debug view will show. If a branch disappears during a gust, draw its bounds first.
-If it stays inside them, inspect the hit distance and material ID before changing shading. Anchor surface detail
-in the space where it forms. Inspect contact in motion, a close crop for sliding and a distant view for shimmer.
-Retest the original view and a second view withheld from tuning. Keep the timestamp of any residual mismatch.
+Review every effect individually, including members that share code. Keep the camera, resolution, seed, input,
+control values and times with the baseline. Use several phases, including demanding poses, crossings and views
+on either side of the loop seam. For simulations replay the same reset, warm-up and input sequence. For filters
+include a recognizable asymmetric subject over transparency. For audio compare silence and isolated bands at a
+fixed phase, then play a representative passage to judge phrasing.
+
+Inspect the strip at thumbnail size for a focal point, balance and negative space. At delivery size check
+occlusion, contact, alpha fringes, highlight clipping and fine detail. Watch transitions and reversals for
+sliding, popping and shimmer. Anchor detail in the space where it forms. Pick a specific frame and predict
+what a diagnostic view will reveal. If a branch disappears during a gust, draw its bounds. If it stays inside
+them, inspect the hit distance and material ID before changing shading. If a distant light shows
+through an opaque foreground object, check its coverage and depth before dimming the light. If the geometry
+reads clearly but looks flat, try a supported depth cue such as contact shadow or atmospheric falloff.
+
+Change the responsible pass in both languages. Compare the original and revised frames under identical conditions,
+then try a time or angle withheld from tuning. Keep the change only if it improves the intended read without
+spoiling another view or breaking the effect contract. Repeat for the next visible issue. Recheck the same
+sequence after optimization. Describe the observed problem, the change, its visible impact and any remaining
+limitations. A successful compile or a low average pixel error cannot establish visual quality.
 
 For profiling and optimization see \`shader-craft-frame-budgets\`.
 
