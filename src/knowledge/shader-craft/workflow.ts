@@ -15,6 +15,11 @@ can produce it, build it in inspectable stages, and verify each stage with a deb
 
 ## Workflow
 
+For looping scenery in a Portable effect, use the noisemaker-scenery skill in the Noisemaker repository
+(.agents/skills/noisemaker-scenery/SKILL.md).
+Plan parallax and occlusion from foreground to sky. Sample world-space trails with the current camera. Check the
+loop seam and compare the scene with and without host lens effects. Use the technique references below for each pass.
+
 1. Establish the target and the host. For a repair, reproduce the fault at the original camera, inputs and
    quality. Preserve public arguments, texture bindings and defaults. For a new subject, identify the forms,
    lighting, movement and contact that must survive the shot. Set a budget if the brief specifies one.
