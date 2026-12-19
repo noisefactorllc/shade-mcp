@@ -80,13 +80,13 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "acorn": "^8.19.0",
+    "acorn": "^8.19.2",
     "openai": "^7.72.0",
     "playwright": "^1.66.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "tsup": "^9.0.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
