@@ -158,8 +158,8 @@ Get as close as possible with exact operations first, then add the smallest disp
   \`voronoiBorder\` for constant-width cracks and leading, \`smoothVoronoi\` for soft organic cells, \`curlNoise\` (2D or
   3D) for divergence-free swirling flow.
 - Keep coordinates bounded: float precision is about 0.001 at 1e4 and 0.008 at 1e5. \`time\` is already bounded to
-  0..1; move through noise on a circle in time rather than along an ever-growing offset, and never feed \`frame\` into
-  a coordinate.
+  0..1. Evolve gradients at fixed points or use a wrapped noise lattice. A rotating UV offset carries
+  the entire field in a circle. Keep \`frame\` out of loop coordinates.
 
 ## Shaping functions
 

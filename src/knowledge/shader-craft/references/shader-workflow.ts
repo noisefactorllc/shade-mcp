@@ -25,7 +25,11 @@ Before coding, define the image in operational terms:
 - Spatial model: 2D masks, heightfield, SDF scene, volumetric field, post effect (a filter on \`inputTex\`).
 - Materials: matte, waxy, stone, subsurface, glass, metal, mist, density-field, painted ink.
 - Composition: silhouette, foreground/midground/background, focal contrast, empty space.
-- Motion: camera drift, object motion, environmental motion, and how each completes whole cycles in one loop.
+- Describe how the subject changes with the camera locked. Pick a cause, what responds to it and how the
+  response reaches adjacent features. Use a periodic function of \`time - delay\`. A signal delayed by branch
+  length can open flowers in succession. A pressure wave delayed by depth can open successive chambers.
+  Keep temporal noise coordinates separate from spatial placement. A loop in noise space can change a
+  material while the object stays still.
 
 If the person only gives a vague style, choose a small concrete scene and state it.
 
@@ -93,6 +97,11 @@ control values and times with the baseline. Use several phases, including demand
 on either side of the loop seam. For simulations replay the same reset, warm-up and input sequence. For filters
 include a recognizable asymmetric subject over transparency. For audio compare silence and isolated bands at a
 fixed phase, then play a representative passage to judge phrasing.
+
+Watch adjacent effects together with their cameras fixed. If several could be made from a still by
+panning, rocking or orbiting it, rework the shapes, propagation and timing. Check that a change of
+speed, palette or viewpoint does not account for all the variation. Compare adjacent steps both sides
+of the seam for matching velocity. Check reflections and shadows follow the geometry.
 
 Inspect the strip at thumbnail size for a focal point, balance and negative space. At delivery size check
 occlusion, contact, alpha fringes, highlight clipping and fine detail. Watch transitions and reversals for

@@ -1,3 +1,47 @@
+export const LOOP_GUIDANCE = `## WILL IT LOOP?
+
+Choose the change before the clock. Name what grows, yields, opens or travels, how it reaches a neighbour,
+and what stays anchored. A camera orbit, a texture moving in a circle or the whole image rocking together
+does little to animate the subject. Reserve an orbit for a subject that calls for one.
+
+For a stateless effect use normalized loop time. Evaluate a periodic function at a spatial delay.
+Here a crest moves along a branch and opens its buds in sequence. Distance is measured along the resting
+branch in wavelengths. Use a stable branch ID for the small timing variation.
+
+\`\`\`glsl
+float delay = distanceAlongBranch + 0.07 * branchVariation;
+float a = TAU * (time - delay);
+float opening = 0.5 - 0.5 * cos(a + 0.32 * sin(a));
+float radius = mix(closedRadius, openRadius, opening);
+float bend = sin(a - 0.8) * opening;
+\`\`\`
+
+Feed the result into the shape and use that shape for normals, shadows and masks. Try a different
+quantity in the next effect. A delayed fold can change cavity depth, a passing front can condense vapour,
+and a shear can stretch one lattice axis while compressing the other by its reciprocal. For a changing
+lattice, check that cell identities and decoration repeat along with the geometry.
+
+For evolving noise keep the spatial coordinates anchored. With a supplied 4D noise function, sample
+\`noise4D(vec4(p * scale, radius * vec2(cos(a), sin(a))))\`. Only the extra noise dimensions trace
+a circle. Adding the same rotating vector to every UV moves the texture as a sheet. Vary the phase
+by position or depth to send a disturbance through it. With lower dimensional noise, vary the gradients
+of a fixed lattice periodically or traverse a full spatial period, wrapping the neighbours used for hashing.
+
+### DERIVATIVE RULE
+
+Both the value and its first time derivative must agree at the ends of a smooth loop.
+Use \`sin\`, \`cos\` or \`periodicValue\` with integer cycles of raw time. Put adjustable amplitudes outside
+the time multiplier. Trace every octave and nested angle. Wrapping a ramp with \`fract\` alone can hide
+a jump. For a continuous turn, use an integer number of turns. A hinge can open and close over any arc.
+
+Review several phases with the camera fixed. Compare adjacent effects side by side for repeated motion.
+Check pose, velocity, lighting and detail at the seam, including the steps immediately before and after
+it. Render a second view on both backends. For a simulation, periodic forces alone do not close particle
+trajectories. Compare equal ticks from the same reset and inputs across render rates.
+
+See [Étienne Jacob on delays](https://bleuje.com/tutorial2/), [noise propagation](https://bleuje.com/tutorial3/)
+and [Clayton Shonkwiler on modular flow](https://archive.bridgesmathart.org/2026/bridges2026-533.pdf).`
+
 export const GLSL_REFERENCE = `## GLSL Shader Format
 
 ### Required Structure
@@ -7,7 +51,7 @@ export const GLSL_REFERENCE = `## GLSL Shader Format
 precision highp float;
 precision highp int;
 
-uniform float time;           // 0→1 looping! Use sin(time * TAU)
+uniform float time;           // 0→1 normalized loop phase
 uniform vec2 resolution;
 
 uniform float myParam;        // Your custom uniforms
@@ -21,163 +65,20 @@ out vec4 fragColor;
 void main() {
     vec2 uv = gl_FragCoord.xy / resolution;
     float t = time * TAU;     // Convert to radians
-    vec3 color = vec3(uv, 0.5 + 0.5 * sin(t));
+    vec3 color = vec3(uv, 0.5 + 0.5 * sin(t - 4.0 * uv.x - 3.0 * uv.y));
     fragColor = vec4(color, 1.0);
 }
 \`\`\`
 
-##  WILL IT LOOP - SEAMLESS ANIMATION RULES
+${LOOP_GUIDANCE}
 
-**This section has the highest priority for animation. You must understand all its rules.**
-
-### Core Definition
-
-Treat \`time\` as **1-periodic** on **[0, 1]**: \`t=1\` must be IDENTICAL to \`t=0\`.
-All time-driven values must be continuous across the boundary with NO visible "pop" at the seam.
-
-The approved method comes from Étienne Jacob / Bleuje:
-1. Use a periodic function with an offset or delay.
-2. Use the same looping time basis for everything.
-3. Vary each element through an offset.
-
-Reference: [bleuje.com/tutorial2](https://bleuje.com/tutorial2/) and [bleuje.com/tutorial3](https://bleuje.com/tutorial3/)
-
-### THE DERIVATIVE RULE (Why Loops Fail)
-
-**Matching value(0) == value(1) is NOT ENOUGH!**
-The **velocity/derivative** must ALSO match, or you get a "hard reset" at t≈0.999.
-
-**Use sin(), cos(), or periodicValue() as the time basis for generated animation.**
-Use integer cycle counts when these functions receive raw time. Both values and derivatives must match at the loop endpoints.
-Do not use raw nonperiodic time as the animation signal. Do not substitute ramps from fract(), mod(), smoothstep(), or custom easing.
-Spatial uses of fract(), mod(), and smoothstep() are permitted. Compositions with periodic signals must preserve both endpoint values and derivatives.
-Check the final animated result. A function name alone does not guarantee a loop.
-
-### HARD REQUIREMENTS (Check ALL Before Shipping)
-
-1. **SEAM EQUALITY + DERIVATIVE CONTINUITY**
-   - For EVERY animated value: value(0) == value(1) AND value'(0) == value'(1)
-   - sin/cos with integer cycles of raw time satisfy BOTH conditions. Check both conditions after composition.
-   - If the value controls motion, the seam must not create a visible kink
-
-2. **ROTATION = INTEGER TURNS**
-   - Canonical form: \`angle(t) = angle0 + (offset * TAU) + (N * TAU * time)\`
-   - N MUST be INTEGER (1, 2, 3). Non-integer N = incomplete turn = seam!
-   -  \`angle = TAU * time\` (1 turn)  \`angle = 2.0 * TAU * time\` (2 turns)
-   -  \`angle = 1.5 * TAU * time\` (BROKEN - 1.5 turns = incomplete!)
-
-3. **TRANSLATION = CLOSED LOOP**
-   - Must return to EXACT starting point at t=1
-   - Circle: \`start + radius * vec2(cos(TAU * phase), sin(TAU * phase))\`
-   - Oscillation: \`start + dir * (amplitude * sin(TAU * phase))\`
-   - Pattern: \`pos = start + radius * vec2(cos(TAU*time), sin(TAU*time))\`
-
-4. **NOISE = TIMECIRCLE PATTERN** (Bleuje Tutorial 3)
-   - Map time to a circle.
-   - Sample noise at that point:
-   - \`vec2 tc = vec2(cos(TAU*time), sin(TAU*time)); noise(uv + tc*0.5);\`
-
-### THE BLEUJE PATTERN - Periodic Function + Offset
-
-The "Bleuje pattern" (from shader artist Étienne Jacob) is the approved method:
-**periodicValue(time, offset)** = a periodic function evaluated at (time - offset)
+### Periodic value
 
 \`\`\`glsl
-// THE BLEUJE PATTERN - copy this exactly:
-#define TAU 6.28318530717958647692
-
-float normalizedSine(float x) {
-    return 0.5 + 0.5 * sin(x);
-}
-
-float periodicValue(float time, float offset) {
-    return normalizedSine((time - offset) * TAU);  // Returns 0→1→0 smoothly
-}
-
-// With offset, different objects animate at different phases:
-float wave1 = periodicValue(time, 0.0);   // Starts at 0.5, rises
-float wave2 = periodicValue(time, 0.25);  // Starts at 1.0, falls
-float wave3 = periodicValue(time, 0.5);   // Starts at 0.5, falls
-float wave4 = periodicValue(time, 0.75);  // Starts at 0.0, rises
-\`\`\`
-
-###  CORRECT Animation Examples
-
-\`\`\`glsl
-float t = time * TAU;
-float wave = sin(t);                              // Smooth loop
-float pulse = 0.5 + 0.5 * sin(t);                // Normalized 0→1→0
-float oscillate = amplitude * sin(t);            // Oscillation
-vec2 circular = radius * vec2(cos(t), sin(t));   // Circle motion
-
-// Multiple speeds - ALL MUST BE INTEGERS!
-float slow = sin(t);           // 1 cycle
-float fast = sin(t * 2.0);     // 2 cycles
-float faster = sin(t * 3.0);   // 3 cycles
-
-// Integer rotation
-float angle = TAU * time;        // 1 full turn
-float angle = 2.0 * TAU * time;  // 2 full turns
-
-// Looping noise - time on a circle:
-vec2 tc = vec2(cos(t), sin(t));
-float n = noise4D(vec4(uv * scale, tc));
-\`\`\`
-
-### Animation Primitives (use these for all animation)
-
-\`\`\`glsl
-float t = time * TAU;                    // Convert to radians first
-float pulse = 0.5 + 0.5 * sin(t);       // Smooth 0→1→0
-float wave = sin(t);                     // Smooth -1→1→-1
-float angle = t * 2.0;                   // 2 full rotations
-vec2 circular = vec2(cos(t), sin(t));   // Circular motion
-vec2 timeCircle = vec2(cos(t), sin(t)); // For noise animation
-float n = noise(uv * scale + timeCircle * 0.5);  // Animated noise
-\`\`\`
-
-### Looping Helpers (copy exactly)
-
-\`\`\`glsl
-// Rotation: N MUST be integer
-float loopedAngle(float time, float offsetTurns, int N, float angle0) {
-    return angle0 + TAU * (offsetTurns + float(N) * time);
-}
-
-// Translation on circle: cyclesN MUST be integer
-vec2 loopedCircle(vec2 start, float time, float radius, float offsetTurns, int cyclesN) {
-    float phase = offsetTurns + float(cyclesN) * time;
-    return start + radius * vec2(cos(TAU * phase), sin(TAU * phase));
-}
-
-// Linear-looking oscillation: cyclesN MUST be integer
-vec2 loopedOscillate(vec2 start, vec2 dir, float time, float amp, float offsetTurns, int cyclesN) {
-    float phase = offsetTurns + float(cyclesN) * time;
-    return start + dir * (amp * sin(TAU * phase));
-}
-
-// Looping noise via time-circle (4D noise required for spatial variation)
-float loopedNoise(vec2 p, float time, float scale, float offset, float speed) {
-    float phase = (time * speed) + offset;
-    vec2 tc = vec2(cos(TAU * phase), sin(TAU * phase));
-    return noise4D(vec4(p * scale, tc));  // or simplex4D
-}
-
-// Looped scalar (brightness, scale, alpha, etc.)
-float loopedScalar(float base, float time, float offset, float amp, int cyclesN) {
-    float phase = offset + float(cyclesN) * time;
-    return base + amp * sin(TAU * phase);
+float periodicValue(float time, float delay) {
+    return 0.5 + 0.5 * sin(TAU * (time - delay));
 }
 \`\`\`
-
-### Animation Checklist
-
-**Check that your shader uses these patterns:**
-
-- [ ] Animation uses sin(time * TAU) or cos(time * TAU)
-- [ ] Cycle multipliers are integers (1, 2, 3...)
-- [ ] Rotation completes full turns: angle = N * TAU * time
-- [ ] Noise uses timeCircle: vec2(cos(t), sin(t)) in coordinates
 
 ### Stable Hash (for seeded loops)
 \`\`\`glsl

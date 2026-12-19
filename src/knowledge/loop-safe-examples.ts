@@ -17,9 +17,9 @@ interface LoopingExample {
 
 const LOOPING_EXAMPLES: LoopingExample[] = [
   {
-    name: 'Animated Pulse Ring',
+    name: 'Travelling Pleats',
     technique: 'basic',
-    description: 'Expanding ring with sin(time*TAU) animation',
+    description: 'A crest pulls neighbouring pleats open in sequence',
     code: `#version 300 es
 precision highp float;
 uniform float time;
@@ -30,56 +30,20 @@ out vec4 fragColor;
 
 void main() {
     vec2 uv = gl_FragCoord.xy / resolution;
-    vec2 center = uv - 0.5;
-    float dist = length(center);
-
-    // Animation: sin(time * TAU) loops perfectly [0->1->0]
-    float t = time * TAU;
-    float pulse = 0.5 + 0.5 * sin(t);  // 0->1->0 smoothly
-
-    // Ring expands/contracts with pulse
-    float ring = smoothstep(0.02, 0.0, abs(dist - pulse * 0.4));
-
-    vec3 color = vec3(0.2, 0.8, 1.0) * ring;
+    vec2 p = (uv - 0.5) * resolution / resolution.y;
+    float delay = 1.2 * p.x + 0.32 * sin(5.0 * p.y);
+    float a = TAU * (time - delay);
+    float tension = 0.5 + 0.5 * cos(a + 0.37 * sin(a));
+    float ridge = sin(73.0 * p.y + 3.0 * tension);
+    float light = smoothstep(0.64 - tension, 1.0, ridge);
+    vec3 color = mix(vec3(0.07, 0.03, 0.15), vec3(0.98, 0.53, 0.32), light * tension);
     fragColor = vec4(color, 1.0);
 }`,
   },
   {
-    name: 'Rotating Gradient',
-    technique: 'rotation',
-    description: 'Full rotation using integer turn count',
-    code: `#version 300 es
-precision highp float;
-uniform float time;
-uniform vec2 resolution;
-uniform float speed;
-out vec4 fragColor;
-
-#define TAU 6.283185307179586
-
-void main() {
-    vec2 uv = gl_FragCoord.xy / resolution;
-    vec2 center = uv - 0.5;
-
-    // Get angle and rotate it
-    float angle = atan(center.y, center.x);
-
-    // CORRECT: Integer rotations (1 full turn per loop)
-    // speed should be 1, 2, 3, etc for seamless loop
-    float rotation = time * TAU * floor(speed);
-    angle += rotation;
-
-    // Create gradient based on rotated angle
-    float gradient = 0.5 + 0.5 * sin(angle * 3.0);
-
-    vec3 color = mix(vec3(1.0, 0.3, 0.5), vec3(0.3, 0.5, 1.0), gradient);
-    fragColor = vec4(color, 1.0);
-}`,
-  },
-  {
-    name: 'Oscillating Noise',
+    name: 'Propagating Noise',
     technique: 'noise',
-    description: 'Noise with time-circle sampling (Bleuje method)',
+    description: 'Delays through a stationary noise field',
     code: `#version 300 es
 precision highp float;
 uniform float time;
@@ -112,19 +76,46 @@ float noise3D(vec3 p) {
 
 void main() {
     vec2 uv = gl_FragCoord.xy / resolution;
-    float t = time * TAU;
-
-    // TIME-CIRCLE: Map time to a circle for looping noise
-    // This is the Bleuje tutorial 3 technique
-    float timeX = cos(t);  // x on unit circle
-    float timeY = sin(t);  // y on unit circle
-
-    // Sample 3D noise: xy = spatial, z = time-circle
-    float n = noise3D(vec3(uv * scale, timeX * 0.5));
-    n += 0.5 * noise3D(vec3(uv * scale * 2.0, timeY * 0.5));
-    n = n * 0.5 + 0.5;
+    vec2 p = uv * scale;
+    float delay = 0.37 * uv.x + 0.8 * noise3D(vec3(p * 0.54, 8.0));
+    float a = TAU * (time - delay);
+    float broad = noise3D(vec3(p, 1.1 * sin(a)));
+    float fine = noise3D(vec3(2.0 * p, 4.0 + 0.63 * cos(2.0 * a - broad)));
+    float n = mix(broad, fine, 0.35);
 
     vec3 color = vec3(n * 0.8, n * 0.5, n);
+    fragColor = vec4(color, 1.0);
+}`,
+  },
+  {
+    name: 'Rotating Gradient',
+    technique: 'rotation',
+    description: 'Full rotation using integer turn count',
+    code: `#version 300 es
+precision highp float;
+uniform float time;
+uniform vec2 resolution;
+uniform float speed;
+out vec4 fragColor;
+
+#define TAU 6.283185307179586
+
+void main() {
+    vec2 uv = gl_FragCoord.xy / resolution;
+    vec2 center = uv - 0.5;
+
+    // Get angle and rotate it
+    float angle = atan(center.y, center.x);
+
+    // CORRECT: Integer rotations (1 full turn per loop)
+    // speed should be 1, 2, 3, etc for seamless loop
+    float rotation = time * TAU * floor(speed);
+    angle += rotation;
+
+    // Create gradient based on rotated angle
+    float gradient = 0.5 + 0.5 * sin(angle * 3.0);
+
+    vec3 color = mix(vec3(1.0, 0.3, 0.5), vec3(0.3, 0.5, 1.0), gradient);
     fragColor = vec4(color, 1.0);
 }`,
   },

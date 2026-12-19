@@ -104,7 +104,7 @@ export const CURATED_KNOWLEDGE: KnowledgeDocument[] = [
   {
     id: 'noise-techniques',
     title: 'Noise Generation Techniques',
-    content: 'Common noise types include:\n- Perlin: smooth gradient noise\n- Simplex: improved Perlin\n- Voronoi/Worley: cellular patterns\n- Value noise: interpolated random values\n- FBM: fractal Brownian motion with layered octaves\nUse the timeCircle pattern for loops without visible seams: vec2 tc = vec2(cos(time*TAU), sin(time*TAU)) * radius.',
+    content: 'Common noise types include:\n- Perlin: smooth gradient noise\n- Simplex: improved Perlin\n- Voronoi/Worley: cellular patterns\n- Value noise: interpolated random values\n- FBM: fractal Brownian motion with layered octaves\nFor smooth loops, vary gradients periodically at fixed positions. Delay the change along the form.',
     category: 'technique',
     tags: ['noise', 'perlin', 'simplex', 'voronoi', 'fbm'],
   },
@@ -146,7 +146,7 @@ export const CURATED_KNOWLEDGE: KnowledgeDocument[] = [
   {
     id: 'animation-patterns',
     title: 'Seamless Animation Patterns',
-    content: 'For loops without visible seams, use timeCircle: vec2(cos(time*TAU), sin(time*TAU)) * radius, with time looping 0 to 1. The radius scales the circle and never multiplies the angle: a non-integer factor on time*TAU leaves the circle open at the seam. To repeat within one loop, multiply time*TAU by an integer cycle count. Avoid raw time in noise. Use periodic functions. For the Bleuje pattern, set t = fract(time). Animate properties with sin/cos of t*TAU. Use integer transitions with floor(t) for discrete changes.',
+    content: 'Use a periodic function of time - delay. Choose delay from a stable feature, depth or distance. Vary a local property such as curvature or density. Check pose and velocity at the seam. For 4D noise, keep spatial coordinates fixed and sample the other two at vec2(cos(time*TAU), sin(time*TAU)) * radius. For repeated pulses, multiply time by an integer cycle count. Keep radius outside the angle. Compare the action of related effects with the camera still.',
     category: 'technique',
     tags: ['animation', 'loop', 'seamless', 'time'],
   },

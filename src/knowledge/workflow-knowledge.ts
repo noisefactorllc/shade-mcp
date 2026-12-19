@@ -66,7 +66,7 @@ ALL your effects belong to the USER namespace. Always use "search user":
 | Unknown effect | Missing "search user" | Add "search user" to DSL |
 | Unknown effect | create_effect not called | Call create_effect first |
 | All black | No output | Check fragColor assignment |
-| No animation | Using time directly | Use sin(time * TAU) |
+| No animation | The shape ignores time | Delay a periodic signal along the shape and change its profile |
 | Controls don't work | Missing uniform | Add to globals |
 
 ### Required checks and conduct
@@ -129,14 +129,13 @@ void main() {
 }
 \`\`\`
 
-### Animation (CRITICAL - WILL IT LOOP?)
-**ONLY use sin()/cos()/periodicValue().** These are the ONLY functions where both value and derivative loop.
+### Animation
 
-**APPROVED:**
-- \`sin(time * TAU)\`, \`cos(time * TAU)\`
-- \`periodicValue(time, offset)\` = \`0.5 + 0.5 * sin((time - offset) * TAU)\`
-- Integer rotation: \`N * TAU * time\` where N is INTEGER
-- Animated noise: \`vec2 tc = vec2(cos(TAU*time), sin(TAU*time)); noise(uv + tc*0.5)\`
+Choose a local change and a stable delay in cycles. Use \`sin(TAU * (time - delay))\` to propagate it
+along a branch, through a volume or between cells. If you supply a 4D noise function, pass the phase in
+the extra coordinates as \`noise4D(vec4(p, cos(a), sin(a)))\`. Keep the subject anchored.
+Use whole cycles of raw time and check velocity as well as pose through the seam.
+Compare neighbouring designs with the camera fixed.
 
 ### Key Patterns
 

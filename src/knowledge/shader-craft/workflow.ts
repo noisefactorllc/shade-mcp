@@ -52,9 +52,11 @@ loop seam and compare the scene with and without host lens effects. Use the tech
   \`2.0 / resolution.y\`. The WGSL program does the same with its position builtin. A tile-aware program uses
   \`gl_FragCoord.xy + tileOffset\` and \`fullResolution\` in place of the pixel and \`resolution\`.
 - **Time and loops:** \`time\` is a loop phase from 0 to 1, not seconds. The app sets the loop length (10 seconds by
-  default) and the effect cannot read it. Drive motion with whole cycles per loop: \`sin(TAU * k * time)\` with
-  integer k, and sample noise on a circle in time (\`vec2(cos(TAU * time), sin(TAU * time)) * radius\`). Every
-  time-driven value must be equal at time 0 and time 1. \`frame\` counts frames, never wraps, and does not loop.
+  default) and the effect cannot read it. Choose the property that changes, how the change travels and what stays
+  fixed. Use \`sin(TAU * (k * time - delay))\` with integer k and delay in cycles from a stable object,
+  distance or depth. Animate a fold, aperture or density at that location. For 4D noise a circle in
+  the extra dimensions evolves a fixed spatial field. Avoid orbiting the image or camera to imply life.
+  The final result must agree at time 0 and time 1. \`frame\` counts frames and never wraps.
   Match velocity as well as position across the seam. \`renderAt\` samples a phase with zero elapsed simulation
   time. For feedback, compare the same sequence of steps from identical reset and warm-up conditions.
 - **Pass graph.** For each texture identify its writer, consumers, dimensions, RGBA format, filtering and whether

@@ -80,6 +80,17 @@ describe('knowledge barrel export', () => {
     expect(GENERATE_KNOWLEDGE).toContain('WILL IT LOOP')
   })
 
+  it('teaches local changes and preserves the seam through the generation pipeline', () => {
+    for (const text of [INNATE_SHADER_KNOWLEDGE, CRITICAL_RULES.generate, GENERATE_KNOWLEDGE, GLSL_REFERENCE]) {
+      expect(text).toContain('time - delay')
+      expect(text).toContain('velocity')
+      expect(text).toContain('noise4D(vec4(')
+      expect(text).not.toMatch(/ALWAYS use the timeCircle|noise must use timecircle|noise\(uv \* scale \+ timeCircle/i)
+    }
+    expect(retrieveLoopSafeExamples()).toContain('time - delay')
+    expect(retrieveLoopSafeExamples('noise')).toContain('time - delay')
+  })
+
   it('PLAN_KNOWLEDGE contains DSL content', () => {
     expect(PLAN_KNOWLEDGE).toContain('DSL')
     expect(PLAN_KNOWLEDGE).toContain('search')
